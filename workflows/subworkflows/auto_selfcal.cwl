@@ -155,6 +155,10 @@ outputs:
     outputSource: collect_fits_images/dir
     doc: All MFS FITS images of this source, including primary-beam corrected ones.
 
+  - id: skymodel
+    type: File
+    outputSource: run_facetselfcal/selfcal_skymodel
+
   - id: selfcal_inspection_images
     type: Directory
     outputSource: run_facetselfcal/selfcal_images

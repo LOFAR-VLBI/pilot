@@ -9,6 +9,7 @@ doc: |
     * Performs self-calibration on the target directions with facetselfcal (with automatically tuned parameter settings)
 
 requirements:
+  - class: ScatterFeatureRequirement
   - class: SubworkflowFeatureRequirement
   - class: MultipleInputFeatureRequirement
   - class: InlineJavascriptRequirement
@@ -165,6 +166,7 @@ steps:
       out:
         - h5parms
         - selfcal_images
+        - selfcal_skymodels
         - selfcal_inspection_images
         - solution_inspection_images
         - fits_images
@@ -227,6 +229,8 @@ steps:
           default: 1.0
         - id: postage_stamp_imsize
           source: postage_stamp_imsize
+        - id: peeling_model
+          source: ddcal_int_strong/selfcal_skymodels
       out:
         - h5parms
         - selfcal_images
