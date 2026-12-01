@@ -329,6 +329,51 @@ steps:
         - id: final_files_unreliable
       run: ../steps/select_final_files.cwl
 
+    - id: collect_plots
+      in:
+        - id: files
+          source:
+            - filter_selfcal_pngs/final_files_strong
+            - filter_selfcal_pngs/final_files_weak
+            - filter_selfcal_pngs/final_files_unreliable
+          linkMerge: merge_flattened
+          pickValue: all_non_null
+        - id: sub_directory_name
+          default: plots
+      out:
+        - dir
+      run: ../steps/collectfiles.cwl
+
+    - id: collect_fits_images
+      in:
+        - id: files
+          source:
+            - filter_selfcal_fits/final_files_strong
+            - filter_selfcal_fits/final_files_weak
+            - filter_selfcal_fits/final_files_unreliable
+          linkMerge: merge_flattened
+          pickValue: all_non_null
+        - id: sub_directory_name
+          default: fits_images
+      out:
+        - dir
+      run: ../steps/collectfiles.cwl
+
+    - id: collect_solution_plots
+      in:
+        - id: files
+          source:
+            - ddcal_int_strong/solution_inspection_images
+            - ddcal_int_weak/solution_inspection_images
+            - ddcal_int_unreliable/solution_inspection_images
+          linkMerge: merge_flattened
+          pickValue: all_non_null
+        - id: sub_directory_name
+          default: solution_plots
+      out:
+        - dir
+      run: ../steps/collectfiles.cwl
+
     - id: filter_selfcal_h5parms
       in:
         - id: files_strong
@@ -339,6 +384,20 @@ steps:
         - id: final_files_strong
         - id: final_files_weak
       run: ../steps/select_final_files.cwl
+
+    - id: collect_calibration_solutions
+      in:
+        - id: files
+          source:
+            - filter_selfcal_h5parms/final_files_strong
+            - filter_selfcal_h5parms/final_files_weak
+          linkMerge: merge_flattened
+          pickValue: all_non_null
+        - id: sub_directory_name
+          default: calibration_solutions
+      out:
+        - dir
+      run: ../steps/collectfiles.cwl
 
     - id: clean_ms_names
       in:
@@ -352,6 +411,16 @@ steps:
       out:
         - msout
       run: ../steps/clean_ms_names.cwl
+
+    - id: collect_measurement_sets
+      in:
+        - id: files
+          source: clean_ms_names/msout
+        - id: sub_directory_name
+          default: measurement_sets
+      out:
+        - dir
+      run: ../steps/collectfiles.cwl
 
     - id: store_configs
       label: Store selfcal config files
@@ -403,64 +472,32 @@ outputs:
       outputSource: concat_validation_csvs/concat_csv
       doc: Validation CSV file
 
-    - id: FITS_images
-      type:
-        - type: array
-          items:
-            type: array
-            items:
-              - "null"
-              - File
-      outputSource:
-        - filter_selfcal_fits/final_files_strong
-        - filter_selfcal_fits/final_files_weak
-        - filter_selfcal_fits/final_files_unreliable
-      doc: Best self-calibration image in FITS format
+    - id: fits_images
+      type: Directory
+      outputSource: collect_fits_images/dir
+      doc: Selected self-calibration FITS images.
 
     - id: calibration_solutions
-      type:
-        - type: array
-          items:
-            - "null"
-            - File
-      outputSource:
-        - filter_selfcal_h5parms/final_files_strong
-        - filter_selfcal_h5parms/final_files_weak
-      pickValue: all_non_null
-      linkMerge: merge_flattened
-      doc: Best self-calibration solutions in h5parm format
+      type: Directory
+      outputSource: collect_calibration_solutions/dir
+      doc: Selected self-calibration calibration solutions in h5parm format.
 
-    - id: solution_inspection_images
-      type: Directory[]
-      outputSource:
-        - ddcal_int_strong/solution_inspection_images
-        - ddcal_int_weak/solution_inspection_images
-        - ddcal_int_unreliable/solution_inspection_images
-      pickValue: all_non_null
-      linkMerge: merge_flattened
-      doc: LoSoTo solution inspection images
+    - id: solution_plots
+      type: Directory
+      outputSource: collect_solution_plots/dir
+      doc: LoSoTo solution plot directories.
 
-    - id: selfcal_PNG_images
-      type:
-        - type: array
-          items:
-            type: array
-            items:
-              - "null"
-              - File
-      outputSource:
-        - filter_selfcal_pngs/final_files_strong
-        - filter_selfcal_pngs/final_files_weak
-        - filter_selfcal_pngs/final_files_unreliable
-      doc: Self-calibration images in PNG format
+    - id: plots
+      type: Directory
+      outputSource: collect_plots/dir
+      doc: Self-calibration PNG images in a single directory.
 
     - id: selfcal_configs
       type: Directory
       outputSource: store_configs/dir
       doc: Configuration files used by facetselfcal.
 
-    - id: msout
-      type: Directory[]
-      outputSource: clean_ms_names/msout
-      pickValue: all_non_null
-      doc: MeasurementSets of all (selected) directions _without_ solutions.
+    - id: measurement_sets
+      type: Directory
+      outputSource: collect_measurement_sets/dir
+      doc: Selected source MeasurementSets without solutions.
