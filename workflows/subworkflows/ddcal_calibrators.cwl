@@ -57,15 +57,11 @@ steps:
         - msout
       run: ./peel_calibrators.cwl
       scatter: msin
-      when: $(inputs.peeling_model != null && inputs.peeling_model.length > 0)
 
     - id: ddcal
       in:
         - id: msin
-          source:
-            - peel/msout
-            - msin
-          pickValue: first_non_null
+          source: peel/msout
         - id: dd_precorrections
           source: dd_precorrections
         - id: freeze_dutch_solutions
