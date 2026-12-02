@@ -5,6 +5,7 @@ label: Build a peeling model and peel one MeasurementSet
 
 requirements:
   - class: InlineJavascriptRequirement
+  - class: StepInputExpressionRequirement
   - class: MultipleInputFeatureRequirement
   - class: SubworkflowFeatureRequirement
 
@@ -14,7 +15,7 @@ inputs:
     doc: Input MeasurementSet.
 
   - id: peeling_model
-    type: File[]
+    type: File[]?
     doc: Sky models to combine and filter for peeling.
 
 steps:
@@ -24,11 +25,13 @@ steps:
         source: msin
       - id: skymodels
         source: peeling_model
+        valueFrom: $(self || [])
       - id: peel_radius
         default: 15
     out:
       - skymodel
     run: ../../steps/make_peeling_model.cwl
+    when: $(inputs.skymodels.length > 0)
 
   - id: peel
     in:
