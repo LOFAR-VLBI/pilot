@@ -17,7 +17,7 @@ from losoto.h5parm import h5parm
 from losoto.operations import flag
 
 
-def main(filename):
+def flag_dis2_solutions(filename):
     with h5parm(filename, readonly=False) as solutions:
         solset = solutions.getSolset("sol000")
         # FLAG flushes cached solution tables when each operation completes.
@@ -64,9 +64,17 @@ def main(filename):
             logging.info("Completed DIS2 outlier flagging for %s", soltab.name)
 
 
-if __name__ == "__main__":
+def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("h5parm", help="Merged DIS2 H5parm to flag in place")
-    args = parser.parse_args()
+    return parser.parse_args()
+
+
+def main():
+    args = parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-    main(args.h5parm)
+    flag_dis2_solutions(args.h5parm)
+
+
+if __name__ == "__main__":
+    main()
