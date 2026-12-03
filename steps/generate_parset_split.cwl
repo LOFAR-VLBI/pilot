@@ -76,6 +76,7 @@ requirements:
             applytargetbeam.direction         = $(inputs.phase_centers)
             applytargetbeam.beammode          = full
             applytargetbeam.updateweights     = True
+            applytargetbeam.reusebeammodel    = True
 
             averager2.type              = averager
             averager2.freqresolution    = $(inputs.frequency_resolution)
