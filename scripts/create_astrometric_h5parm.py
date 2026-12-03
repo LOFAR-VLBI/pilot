@@ -68,7 +68,9 @@ class MSAstrometryCorrector:
         Returns:
             uvw (ndarray): array of (Nt, Nant, 3) with the new UVW coordinates in metres.
         """
-        ms_times = ct.taql(f"SELECT DISTINCT TIME FROM {self.ms} ORDERBY TIME").getcol("TIME")
+        ms_times = ct.taql(f"SELECT DISTINCT TIME FROM {self.ms} ORDERBY TIME").getcol(
+            "TIME"
+        )
         times = Time(ms_times / 86400.0, format="mjd", scale="utc")
         with ct.table(self.ms + "::ANTENNA", ack=False, readonly=True) as tab:
             xyz = tab.getcol("POSITION")
@@ -126,7 +128,9 @@ class MSAstrometryCorrector:
         Raises:
             RuntimeError: if the soltab exists and overwrite is False.
         """
-        times = ct.taql(f"SELECT DISTINCT TIME FROM {self.ms} ORDERBY TIME").getcol("TIME")
+        times = ct.taql(f"SELECT DISTINCT TIME FROM {self.ms} ORDERBY TIME").getcol(
+            "TIME"
+        )
 
         with ct.table(self.ms + "::ANTENNA", ack=False, readonly=True) as tab:
             xyz = tab.getcol("POSITION")
@@ -136,11 +140,14 @@ class MSAstrometryCorrector:
         h5 = h5parm(h5file, readonly=False)
         try:
             if solset in h5.getSolsetNames():
+                ss = h5.getSolset(solset)
                 if not overwrite:
                     print(f"solset {solset} already exists; appending.")
-                ss = h5.getSolset(solset)
-                ss.delete()
-            ss = h5.makeSolset(solset)
+                else:
+                    ss.delete()
+                    ss = h5.makeSolset(solset)
+            else:
+                ss = h5.makeSolset(solset)
             ss.obj.antenna.append(list(zip(names, np.asarray(xyz, dtype="f4"))))
             ss.obj.source.append(
                 [("pointing", [self.phase_centre.ra.rad, self.phase_centre.dec.rad])]
