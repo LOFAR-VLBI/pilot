@@ -94,16 +94,6 @@ inputs:
       default: true
       doc: Validate DI calibration, using merged output calibration solutions.
 
-    - id: use_ms_weighting
-      type: boolean
-      default: true
-      doc: Use input-MS sensitivity weighting for phase validation.
-
-    - id: phase_weight_uvmin
-      type: float
-      default: 40000.0
-      doc: Minimum baseline length in wavelengths for MS phase weighting.
-
     - id: flag_solutions
       type: boolean
       default: true
@@ -221,15 +211,6 @@ steps:
           valueFrom: $(self)
         - id: do_validation
           source: do_validation
-        - id: weighting_mses
-          source:
-            - select_best_delay_cal/msout
-            - phaseup/msout
-          pickValue: first_non_null
-        - id: use_ms_weighting
-          source: use_ms_weighting
-        - id: weight_uvmin
-          source: phase_weight_uvmin
         - id: flag_solutions
           source: flag_solutions
       out:
@@ -293,8 +274,12 @@ steps:
             - phaseup/solutions
             - select_best_delay_cal/solutions
           pickValue: first_non_null
-          # This step runs only when one calibrator was selected.
-          valueFrom: "$(Array.isArray(self) ? self[0] : self)"
+          linkMerge: merge_flattened
+          # This valueFrom suppresses CWL's warning about potentially incompatible types.
+          # select_best_delay_cal can technically return either File or File[], but the when
+          # clause for this step prevents from running if we have more than 1 candidate, so
+          # we should never be in a situation of having File[] here.
+          valueFrom: $(self)
         - id: infix
           default: ".delay_corrected"
         - id: apply_delay_solutions

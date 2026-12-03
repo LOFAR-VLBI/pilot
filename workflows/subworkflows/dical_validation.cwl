@@ -12,19 +12,6 @@ inputs:
       - File[]
     doc: h5parm calibration solution files
 
-  - id: weighting_mses
-    type: Directory[]?
-    default: null
-    doc: Matching calibrator MSes, read-only, for weighting and flagging limits.
-
-  - id: use_ms_weighting
-    type: boolean
-    default: true
-
-  - id: weight_uvmin
-    type: float
-    default: 40000.0
-
   - id: flag_solutions
     type: boolean
     default: false
@@ -35,12 +22,6 @@ steps:
     in:
        - id: solutions
          source: h5parm
-       - id: weighting_mses
-         source: weighting_mses
-       - id: use_ms_weighting
-         source: use_ms_weighting
-       - id: weight_uvmin
-         source: weight_uvmin
        - id: flag_solutions
          source: flag_solutions
     out:
@@ -53,7 +34,7 @@ steps:
        - id: validation_solutions_csv
          source: validate_solutions/validation_csv
        - id: solutions
-         source: validate_solutions/selected_h5
+         source: h5parm
     out:
        - logfile
     run: ../../steps/inspect_di_validated_sols.cwl
