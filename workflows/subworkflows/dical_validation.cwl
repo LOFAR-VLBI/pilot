@@ -49,4 +49,4 @@ outputs:
   - id: selected_h5
     type: File[]
     outputSource: validate_solutions/selected_h5
-    doc: The solution copies corresponding to the reported validation scores.
+    doc: H5 copies when flagging is enabled, or the input H5 files when it is disabled.

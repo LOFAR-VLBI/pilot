@@ -31,7 +31,7 @@ outputs:
         glob: "validation_solutions.csv"
     - id: selected_h5
       type: File[]
-      doc: The solution copies corresponding to the reported validation scores.
+      doc: H5 copies when flagging is enabled, or the input H5 files when it is disabled.
       outputBinding:
         glob: "validated_solutions/*.h5"
         outputEval: "$(self.length ? self : [].concat(inputs.solutions))"

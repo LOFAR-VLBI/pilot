@@ -293,6 +293,38 @@ steps:
       label: apply_delay_allms
       when: $(inputs.apply_delay_solutions && (inputs.select_best_n_delay_calibrators == 1))
 
+    - id: select_solution_files
+      in:
+        - id: originals
+          source: [select_best_delay_cal/solutions, phaseup/solutions]
+          pickValue: all_non_null
+        - id: validated
+          source: validation/selected_h5
+      out: [solutions]
+      run:
+        class: ExpressionTool
+        requirements:
+          InlineJavascriptRequirement: {}
+        inputs:
+          originals: Any
+          validated: File[]?
+        outputs:
+          solutions: Any
+        expression: |
+          ${
+            var copies = Object.create(null);
+            (inputs.validated || []).forEach(function (file) {
+              copies[file.basename] = file;
+            });
+            function selected(file) {
+              return copies[file.basename] || file;
+            }
+            // Each solver returns either one file or a list of files.
+            return {solutions: inputs.originals.map(function (entry) {
+              return Array.isArray(entry) ? entry.map(selected) : selected(entry);
+            })};
+          }
+
 outputs:
   - id: msout
     outputSource: 
@@ -344,11 +376,7 @@ outputs:
         The starting model(s) that were used to kick start the delay calibration.
 
   - id: solutions
-    outputSource:
-      - validation/selected_h5
-      - select_best_delay_cal/solutions
-      - phaseup/solutions
-    pickValue: first_non_null
+    outputSource: select_solution_files/solutions
     type:
       - File?
       - File[]?
