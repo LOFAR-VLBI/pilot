@@ -94,6 +94,11 @@ inputs:
       default: true
       doc: Validate DI calibration, using merged output calibration solutions.
 
+    - id: flag_solutions
+      type: boolean
+      default: true
+      doc: Flag phase outliers within the limits when the initial phase score fails.
+
     - id: select_best_n_delay_calibrators
       type: int?
       default: 1
@@ -208,8 +213,11 @@ steps:
           valueFrom: $(self)
         - id: do_validation
           source: do_validation
+        - id: flag_solutions
+          source: flag_solutions
       out:
         - validate_csv
+        - selected_h5
       run: ./subworkflows/dical_validation.cwl
       when: $(inputs.do_validation)
 
@@ -266,6 +274,7 @@ steps:
           pickValue: first_non_null
         - id: h5parm
           source:
+            - validation/selected_h5
             - phaseup/solutions
             - select_best_delay_cal/solutions
           pickValue: first_non_null
@@ -287,6 +296,38 @@ steps:
       scatter: ms
       label: apply_delay_allms
       when: $(inputs.apply_delay_solutions && (inputs.select_best_n_delay_calibrators == 1))
+
+    - id: select_solution_files
+      in:
+        - id: originals
+          source: [select_best_delay_cal/solutions, phaseup/solutions]
+          pickValue: all_non_null
+        - id: validated
+          source: validation/selected_h5
+      out: [solutions]
+      run:
+        class: ExpressionTool
+        requirements:
+          InlineJavascriptRequirement: {}
+        inputs:
+          originals: Any
+          validated: File[]?
+        outputs:
+          solutions: Any
+        expression: |
+          ${
+            var copies = Object.create(null);
+            (inputs.validated || []).forEach(function (file) {
+              copies[file.basename] = file;
+            });
+            function selected(file) {
+              return copies[file.basename] || file;
+            }
+            // Each solver returns either one file or a list of files.
+            return {solutions: inputs.originals.map(function (entry) {
+              return Array.isArray(entry) ? entry.map(selected) : selected(entry);
+            })};
+          }
 
 outputs:
   - id: msout
@@ -357,10 +398,7 @@ outputs:
         The starting model(s) that were used to kick start the delay calibration.
 
   - id: solutions
-    outputSource:
-      - select_best_delay_cal/solutions
-      - phaseup/solutions
-    pickValue: all_non_null
+    outputSource: select_solution_files/solutions
     type:
       - File?
       - File[]?
