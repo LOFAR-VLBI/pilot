@@ -20,9 +20,6 @@ from losoto.lib_operations import reorderAxes
 from make_config_international import parse_source_id
 from make_config_dical import make_utf8
 
-MAX_STATION_FLAG_FRACTION = 0.15
-
-
 def make_phase_flagging_mask(scatter: np.ndarray, support: np.ndarray,
                              times: np.ndarray) -> np.ndarray:
     """Select one fixed mask: 45-degree floor, five MAD sigma, three bins."""
@@ -294,7 +291,7 @@ def get_phase_noise_statistic(phase_sols: np.ndarray,
 
 
 def get_phase_score(h5: str, flag_solutions: bool = False,
-                    max_station_flag_fraction: float = MAX_STATION_FLAG_FRACTION):
+                    max_station_flag_fraction: float = 0.15):
     """
     Get phase score, which is based on the circular standard deviation and wrap count
 
@@ -385,7 +382,7 @@ def get_amp_score(h5: str) -> float:
 
 
 def get_validation_scores(solutions: list[str], flag_solutions: bool = False,
-                          max_station_flag_fraction: float = MAX_STATION_FLAG_FRACTION):
+                          max_station_flag_fraction: float = 0.15):
     """
     Get validation scores from calibration solutions, based on the phase noise and amplitude variation, and write
     this to a CSV.
@@ -484,7 +481,7 @@ def parse_args() -> Namespace:
                         help='Flag persistent phase outliers in copied H5 solutions before scoring.')
 
     parser.add_argument('--max-station-flag-fraction', type=float,
-                        default=MAX_STATION_FLAG_FRACTION,
+                        default=0.15,
                         help='Maximum fraction of solution intervals to flag at any station (default: 0.15).')
 
     return parser.parse_args()
