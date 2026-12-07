@@ -29,6 +29,14 @@ inputs:
         prefix: "--peel-radius"
         position: 4
 
+    - id: imsize
+      type: int
+      doc: Radius in arcminutes within which sources are included for peeling.
+      default: 2048
+      inputBinding:
+        prefix: "--imsize"
+        position: 5
+
 outputs:
     - id: skymodel
       type: File
