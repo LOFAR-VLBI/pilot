@@ -39,7 +39,7 @@ inputs:
 
 outputs:
     - id: skymodel
-      type: File
+      type: File?
       outputBinding:
         glob: '*.peeling_skymodel.txt'
       doc: The merged and filtered sky model.

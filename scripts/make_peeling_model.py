@@ -25,8 +25,11 @@ def filter_by_distance(sm, ra, dec, max_distance, imsize):
     # Everything farther away than max_distance should be smeared substantially.
     # Everything closer than the image border will be imaged and should not be peeled.
     to_remove = (distances > max_distance) | (
-        distances < np.sqrt(2) * imsize * 0.075 / 120
+        distances <= np.sqrt(2) * imsize * 0.075 / 120
     )
+    if np.all(to_remove):
+        return None
+
     sm.filter(to_remove)
     return sm
 
@@ -63,9 +66,11 @@ def main():
 
     merged_sm = merge_into_one(args.skymodels)
     filtered_sm = filter_by_distance(merged_sm, ra, dec, args.peel_radius, args.imsize)
-    filtered_sm.write(
-        args.ms.with_suffix(".peeling_skymodel.txt").name, format="makesourcedb"
-    )
+    if filtered_sm is not None:
+        filtered_sm.write(
+            args.ms.with_suffix(".peeling_skymodel.txt").name,
+            format="makesourcedb",
+        )
 
 
 if __name__ == "__main__":
