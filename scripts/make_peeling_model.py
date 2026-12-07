@@ -14,7 +14,6 @@ def merge_into_one(models: list[str], outname: str = "skymodel_merged.txt"):
         lsm = lsmtool.load(m)
         lsm.group(algorithm="single")
         m1.concatenate(lsm)
-    m1.write(outname, format="makesourcedb")
     return m1
 
 
@@ -24,6 +23,7 @@ def filter_by_distance(sm, ra, dec, distance):
     distances = sm.getDistance(ra, dec, byPatch=True, units="arcmin")
     to_remove = distances > distance
     sm.filter(to_remove)
+    return sm
 
 
 def main():
@@ -50,8 +50,11 @@ def main():
     with ct.table(f"{args.ms}::FIELD", readonly=True, ack=False) as field_table:
         ra, dec = np.degrees(field_table.getcol("PHASE_DIR")[0, 0])
 
-    merged_sm = merge_into_one(args.skymodels, args.ms.with_suffix(".peeling_skymodel.txt"))
-    filter_by_distance(merged_sm, ra, dec, args.peel_radius)
+    merged_sm = merge_into_one(args.skymodels)
+    filtered_sm = filter_by_distance(merged_sm, ra, dec, args.peel_radius)
+    filtered_sm.write(
+        args.ms.with_suffix(".peeling_skymodel.txt").name, format="makesourcedb"
+    )
 
 
 if __name__ == "__main__":
