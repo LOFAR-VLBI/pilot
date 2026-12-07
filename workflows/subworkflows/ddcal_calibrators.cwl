@@ -53,6 +53,8 @@ steps:
           source: msin
         - id: peeling_model
           source: peeling_model
+        - id: image_size
+          source: postage_stamp_imsize
       out:
         - msout
       run: ./peel_calibrators.cwl

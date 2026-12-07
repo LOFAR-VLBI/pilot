@@ -17,11 +17,16 @@ def merge_into_one(models: list[str], outname: str = "skymodel_merged.txt"):
     return m1
 
 
-def filter_by_distance(sm, ra, dec, distance):
+def filter_by_distance(sm, ra, dec, max_distance, imsize):
     patches = sm.getPatchNames()
     sm.setPatchPositions(patches, method="wmean")
     distances = sm.getDistance(ra, dec, byPatch=True, units="arcmin")
-    to_remove = distances > distance
+    # The DD cal pixels are currently hard coded to be 0.075 arcsec/pixel.
+    # Everything farther away than max_distance should be smeared substantially.
+    # Everything closer than the image border will be imaged and should not be peeled.
+    to_remove = (distances > max_distance) | (
+        distances < np.sqrt(2) * imsize * 0.075 / 120
+    )
     sm.filter(to_remove)
     return sm
 
@@ -46,12 +51,18 @@ def main():
         nargs="+",
         help="FITS images for source finding.",
     )
+    parser.add_argument(
+        "--imsize",
+        type=int,
+        default=2048,
+        help="Size of the image that will be made in pixels.",
+    )
     args = parser.parse_args()
     with ct.table(f"{args.ms}::FIELD", readonly=True, ack=False) as field_table:
         ra, dec = np.degrees(field_table.getcol("PHASE_DIR")[0, 0])
 
     merged_sm = merge_into_one(args.skymodels)
-    filtered_sm = filter_by_distance(merged_sm, ra, dec, args.peel_radius)
+    filtered_sm = filter_by_distance(merged_sm, ra, dec, args.peel_radius, args.imsize)
     filtered_sm.write(
         args.ms.with_suffix(".peeling_skymodel.txt").name, format="makesourcedb"
     )

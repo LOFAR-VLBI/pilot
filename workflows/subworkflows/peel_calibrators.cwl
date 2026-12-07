@@ -18,6 +18,11 @@ inputs:
     type: File[]?
     doc: Sky models to combine and filter for peeling.
 
+  - id: image_size
+    type: int
+    default: 2048
+    doc: Size of the image that will be created in pixels.
+
 steps:
   - id: make_model
     in:
@@ -28,6 +33,8 @@ steps:
         valueFrom: $(self || [])
       - id: peel_radius
         default: 15
+      - id: imsize
+        source: image_size
     out:
       - skymodel
     run: ../../steps/make_peeling_model.cwl
