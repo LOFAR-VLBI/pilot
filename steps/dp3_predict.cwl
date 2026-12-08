@@ -9,6 +9,7 @@ baseCommand: DP3
 
 arguments:
   - steps=[predict]
+  - msout=.
   - msout.storagemanager=sisco
   - msout.datacolumn=MODEL_DATA
   # The fast predict is optimised for a multi-dir predict and
