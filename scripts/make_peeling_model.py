@@ -30,7 +30,7 @@ def filter_by_distance(sm, ra, dec, max_distance, imsize):
     if np.all(to_remove):
         return None
 
-    sm.filter(to_remove)
+    sm.remove(to_remove)
     return sm
 
 
