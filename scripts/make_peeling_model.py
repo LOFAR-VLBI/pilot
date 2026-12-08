@@ -18,7 +18,7 @@ def merge_into_one(models: list[str], outname: str = "skymodel_merged.txt"):
 
 
 def filter_by_distance(sm, ra, dec, max_distance, imsize):
-    patches = sm.getPatchNames()
+    patches = sm.getPatchPositions()
     sm.setPatchPositions(patches, method="wmean")
     distances = sm.getDistance(ra, dec, byPatch=True, units="arcmin")
     # The DD cal pixels are currently hard coded to be 0.075 arcsec/pixel.
