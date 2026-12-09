@@ -12,6 +12,7 @@ requirements:
   - class: SubworkflowFeatureRequirement
   - class: MultipleInputFeatureRequirement
   - class: InlineJavascriptRequirement
+  - class: StepInputExpressionRequirement
 
 inputs:
     - id: msin
@@ -29,6 +30,14 @@ inputs:
     - id: dd_precorrections
       type: File?
       doc: Direction-dependent h5parm solutions to pre-apply before international LOFAR calibration.
+
+    - id: dds3_fast
+      type: File?
+      doc: Final smoothed fast DDS3 file. Supply with dds3_slow in place of dd_precorrections.
+
+    - id: dds3_slow
+      type: File?
+      doc: Final merged slow DDS3 file. Supply with dds3_fast in place of dd_precorrections.
 
     - id: freeze_dutch_solutions
       type: boolean
@@ -103,6 +112,32 @@ inputs:
       doc: Skip imaging and self-calibration of initially unreliable sources and sources demoted to unreliable entirely.
 
 steps:
+    - id: prepare_dds3_precorrections
+      in:
+        - id: dds3_fast
+          source: dds3_fast
+          valueFrom: $(self)
+        - id: dds3_slow
+          source: dds3_slow
+          valueFrom: $(self)
+        - id: supplied_precorrections
+          source: dd_precorrections
+      out:
+        - h5parm
+      when: |
+        ${
+          var fast = inputs.dds3_fast != null;
+          var slow = inputs.dds3_slow != null;
+          if (fast !== slow) {
+            throw new Error("Provide both dds3_fast and dds3_slow.");
+          }
+          if (fast && inputs.supplied_precorrections != null) {
+            throw new Error("Use either the DDS3 pair or dd_precorrections.");
+          }
+          return fast;
+        }
+      run: ../steps/gather_dds3_precorrections.cwl
+
     - id: split_directions
       label: Split out calibrator sources in separate measurement sets
       in:
@@ -140,7 +175,10 @@ steps:
         - id: msin
           source: split_directions/msout_concat_strong
         - id: dd_precorrections
-          source: dd_precorrections
+          source:
+            - prepare_dds3_precorrections/h5parm
+            - dd_precorrections
+          valueFrom: $(self[0] || self[1])
         - id: freeze_dutch_solutions
           source: freeze_dutch_solutions
         - id: phasediff_score_csv
@@ -204,7 +242,10 @@ steps:
           pickValue: all_non_null
           linkMerge: merge_flattened
         - id: dd_precorrections
-          source: multidir_merge_strong/multidir_h5
+          source:
+            - multidir_merge_strong/multidir_h5
+            - prepare_dds3_precorrections/h5parm
+          valueFrom: $(self[0] || self[1])
         - id: freeze_dutch_solutions
           source: freeze_dutch_solutions
         - id: phasediff_score_csv
@@ -278,7 +319,10 @@ steps:
           pickValue: all_non_null
           linkMerge: merge_flattened
         - id: dd_precorrections
-          source: multidir_merge_weak/multidir_h5
+          source:
+            - multidir_merge_weak/multidir_h5
+            - prepare_dds3_precorrections/h5parm
+          valueFrom: $(self[0] || self[1])
         - id: freeze_dutch_solutions
           source: freeze_dutch_solutions
         - id: phasediff_score_csv
