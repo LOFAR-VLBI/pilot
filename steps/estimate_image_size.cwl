@@ -28,7 +28,7 @@ inputs:
   - id: padding
     type: float?
     doc: Factor by which to multiply the calculated image size.
-    default: 1.001
+    default: 1.01
     inputBinding:
       position: 0
       prefix: '--padding'
