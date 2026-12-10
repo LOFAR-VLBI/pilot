@@ -108,22 +108,38 @@ inputs:
       doc: Skip imaging and self-calibration of initially unreliable sources and sources demoted to unreliable entirely.
 
 steps:
-    - id: prepare_dds3_precorrections
+    - id: gather_final_dds3
       in:
-        - id: dds3_rundir
+        - id: ddf_rundir
           source: dds3_rundir
           valueFrom: $(self)
         - id: supplied_precorrections
           source: dd_precorrections
+        - id: solutions_only
+          default: true
       out:
-        - h5parm
+        - dds3_fast
+        - dds3_slow
       when: |
         ${
-          if (inputs.dds3_rundir != null && inputs.supplied_precorrections != null) {
+          if (inputs.ddf_rundir != null && inputs.supplied_precorrections != null) {
             throw new Error("Use either dds3_rundir or dd_precorrections.");
           }
-          return inputs.dds3_rundir != null;
+          return inputs.ddf_rundir != null;
         }
+      run: ../steps/gatherdds3.cwl
+
+    - id: prepare_dds3_precorrections
+      in:
+        - id: dds3_fast
+          source: gather_final_dds3/dds3_fast
+          valueFrom: $(self)
+        - id: dds3_slow
+          source: gather_final_dds3/dds3_slow
+          valueFrom: $(self)
+      out:
+        - h5parm
+      when: $(inputs.dds3_fast != null && inputs.dds3_slow != null)
       run: ../steps/gather_dds3_precorrections.cwl
 
     - id: split_directions
