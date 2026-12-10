@@ -95,8 +95,20 @@ steps:
         - best_h5parm
         - selfcal_images
         - solution_plots
+        - mfs_images
         - best_fits_image
       run: ../../steps/facet_selfcal.cwl
+
+    - id: collect_fits_images
+      in:
+        - id: files
+          source: run_facetselfcal/mfs_images
+        - id: sub_directory_name
+          source: msin
+          valueFrom: $("fits_images_" + outputName(self.basename))
+      out:
+        - dir
+      run: ../../steps/collectfiles.cwl
 
     - id: addCS_selfcal
       in:
@@ -122,6 +134,12 @@ steps:
 
 requirements:
   - class: InlineJavascriptRequirement
+    expressionLib:
+      - |
+        function outputName(msName) {
+          var id = msName.match(/ILTJ\d{6}\.\d{2}[+\-]\d{6}\.\d{1}/);
+          return id ? id[0] : msName.replace(/\.[A-Za-z][^.]*$/, "");
+        }
   - class: StepInputExpressionRequirement
 
 outputs:
@@ -135,6 +153,11 @@ outputs:
   - id: fits_image
     type: File
     outputSource: run_facetselfcal/best_fits_image
+
+  - id: fits_images
+    type: Directory
+    outputSource: collect_fits_images/dir
+    doc: All MFS FITS images of this source, including primary-beam corrected ones.
 
   - id: selfcal_inspection_images
     type: Directory

@@ -62,6 +62,7 @@ steps:
         - fits_image
         - selfcal_inspection_images
         - solution_inspection_images
+        - fits_images
         - config_file
       run: ./auto_selfcal.cwl
       scatter: msin
@@ -118,6 +119,11 @@ outputs:
     type: Directory[]
     outputSource: ddcal/solution_inspection_images
     doc: LoSoTo solution inspection images
+
+  - id: fits_images
+    type: Directory[]
+    outputSource: ddcal/fits_images
+    doc: Directories with all MFS images in FITS format per source
 
   - id: config_files
     type: File[]
