@@ -24,6 +24,12 @@ inputs:
     type: string?
     doc: Neural network cache directory.
 
+  - id: imsize
+    type: int
+    default: 2048
+    doc: |
+      Image size in pixels to be used during calibration.
+
 steps:
     - id: find_closest_h5
       in:
@@ -68,6 +74,8 @@ steps:
           source: msin
         - id: reset_dutch_solutions
           source: freeze_dutch_solutions
+        - id: imsize
+          source: imsize
       out:
         - dd_config
       run: ../../steps/make_dd_config.cwl
@@ -85,7 +93,9 @@ steps:
           source: model_cache
       out:
         - best_h5parm
-        - inspection_plots
+        - selfcal_images
+        - solution_plots
+        - fits_images
         - best_fits_image
       run: ../../steps/facet_selfcal.cwl
 
@@ -114,6 +124,7 @@ steps:
 requirements:
   - class: InlineJavascriptRequirement
   - class: StepInputExpressionRequirement
+  - class: MultipleInputFeatureRequirement
 
 outputs:
   - id: merged_h5
@@ -129,7 +140,11 @@ outputs:
 
   - id: selfcal_inspection_images
     type: Directory[]
-    outputSource: run_facetselfcal/inspection_plots
+    outputSource:
+      - run_facetselfcal/selfcal_images
+      - run_facetselfcal/solution_plots
+      - run_facetselfcal/fits_images
+    linkMerge: merge_flattened
 
   - id: config_file
     type: File

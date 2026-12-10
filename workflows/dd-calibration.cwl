@@ -92,6 +92,16 @@ inputs:
         Useful for e.g. LoTSS-HR or when calibrator level sources are too close to each other
         to be kept for dd calibration.
 
+    - id: postage_stamp_imsize
+      type: int
+      default: 2048
+      doc: Image size in pixels for the dd-calibration.
+
+    - id: skip_unreliable_sources
+      type: boolean
+      default: false
+      doc: Skip imaging and self-calibration of initially unreliable sources and sources demoted to unreliable entirely.
+
 steps:
     - id: split_directions
       label: Split out calibrator sources in separate measurement sets
@@ -144,6 +154,8 @@ steps:
           source: validate
         - id: max_rejected_fraction
           source: max_rejected_fraction
+        - id: postage_stamp_imsize
+          source: postage_stamp_imsize
       out:
         - h5parms
         - selfcal_images
@@ -205,6 +217,8 @@ steps:
           source: validate
         - id: max_rejected_fraction
           default: 1.0
+        - id: postage_stamp_imsize
+          source: postage_stamp_imsize
       out:
         - h5parms
         - selfcal_images
@@ -253,6 +267,8 @@ steps:
     - id: ddcal_int_unreliable
       label: Automatic direction-dependent calibration
       in:
+        - id: skip_unreliable_sources
+          source: skip_unreliable_sources
         - id: msin
           source:
             - split_directions/msout_concat_unreliable
@@ -272,12 +288,15 @@ steps:
           source: model_cache
         - id: validate
           default: false
+        - id: postage_stamp_imsize
+          source: postage_stamp_imsize
       out:
         - h5parms
         - selfcal_images
         - selfcal_inspection_images
         - config_files
       run: ./subworkflows/ddcal_calibrators.cwl
+      when: $(!inputs.skip_unreliable_sources)
 
     - id: filter_selfcal_fits
       in:
