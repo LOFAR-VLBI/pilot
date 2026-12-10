@@ -1,7 +1,7 @@
 cwlVersion: v1.2
 class: CommandLineTool
 id: validation
-doc: Filter FITS images and calibration solutions according to validation scores
+doc: Filter images, calibration solutions, and sky models according to validation scores
 
 baseCommand: copy_dd_validated_ims_sols.py
 
@@ -20,18 +20,25 @@ inputs:
         position: 2
         prefix: "--h5parms"
         separate: true
+    - id: skymodels
+      type: File[]
+      doc: Self-calibration sky models
+      inputBinding:
+        position: 3
+        prefix: "--skymodels"
+        separate: true
     - id: validation_images_csv
       type: File
       doc: CSV with image validation information
       inputBinding:
-        position: 3
+        position: 4
         prefix: "--validation_images_csv"
         separate: true
     - id: validation_solutions_csv
       type: File
       doc: CSV with calibration solutions validation information
       inputBinding:
-        position: 4
+        position: 5
         prefix: "--validation_solutions_csv"
         separate: true
     - id: max_rejected_fraction
@@ -40,7 +47,7 @@ inputs:
          Maximum fraction of bad solutions. Lower value is stricter.
          Workflow crashes if fraction is exceeded.
       inputBinding:
-        position: 5
+        position: 6
         prefix: "--max_rejected_fraction"
         separate: true
 
@@ -58,6 +65,11 @@ outputs:
       doc: Selected calibration solutions
       outputBinding:
         glob: "select_*.h5"
+    - id: output_skymodels
+      type: File[]
+      doc: Sky models with both accepted images and solutions
+      outputBinding:
+        glob: "select_*.txt"
     - id: validate_csv
       type: File
       doc: Validation CSV file
