@@ -61,17 +61,10 @@ steps:
         - merged_h5
         - fits_image
         - selfcal_inspection_images
+        - solution_inspection_images
         - config_file
       run: ./auto_selfcal.cwl
       scatter: msin
-
-    - id: flatten_images
-      in:
-        - id: nestedarray
-          source: ddcal/selfcal_inspection_images
-      out:
-        - flattenedarray
-      run: ../../steps/flatten.cwl
 
     - id: validation
       in:
@@ -118,8 +111,13 @@ outputs:
 
   - id: selfcal_inspection_images
     type: Directory[]
-    outputSource: flatten_images/flattenedarray
+    outputSource: ddcal/selfcal_inspection_images
     doc: Self-calibration inspection images in PNG format
+
+  - id: solution_inspection_images
+    type: Directory[]
+    outputSource: ddcal/solution_inspection_images
+    doc: LoSoTo solution inspection images
 
   - id: config_files
     type: File[]

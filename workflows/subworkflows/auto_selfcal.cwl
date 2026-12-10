@@ -95,7 +95,6 @@ steps:
         - best_h5parm
         - selfcal_images
         - solution_plots
-        - fits_images
         - best_fits_image
       run: ../../steps/facet_selfcal.cwl
 
@@ -124,7 +123,6 @@ steps:
 requirements:
   - class: InlineJavascriptRequirement
   - class: StepInputExpressionRequirement
-  - class: MultipleInputFeatureRequirement
 
 outputs:
   - id: merged_h5
@@ -139,12 +137,14 @@ outputs:
     outputSource: run_facetselfcal/best_fits_image
 
   - id: selfcal_inspection_images
-    type: Directory[]
-    outputSource:
-      - run_facetselfcal/selfcal_images
-      - run_facetselfcal/solution_plots
-      - run_facetselfcal/fits_images
-    linkMerge: merge_flattened
+    type: Directory
+    outputSource: run_facetselfcal/selfcal_images
+    doc: Self-calibration inspection images in PNG format.
+
+  - id: solution_inspection_images
+    type: Directory
+    outputSource: run_facetselfcal/solution_plots
+    doc: LoSoTo solution inspection images.
 
   - id: config_file
     type: File
