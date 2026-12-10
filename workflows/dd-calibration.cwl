@@ -230,10 +230,7 @@ steps:
           pickValue: all_non_null
           linkMerge: merge_flattened
         - id: dd_precorrections
-          source:
-            - multidir_merge_strong/multidir_h5
-            - prepare_dds3_precorrections/h5parm
-          valueFrom: $(self[0] || self[1])
+          source: multidir_merge_strong/multidir_h5
         - id: freeze_dutch_solutions
           source: freeze_dutch_solutions
         - id: phasediff_score_csv
@@ -307,10 +304,7 @@ steps:
           pickValue: all_non_null
           linkMerge: merge_flattened
         - id: dd_precorrections
-          source:
-            - multidir_merge_weak/multidir_h5
-            - prepare_dds3_precorrections/h5parm
-          valueFrom: $(self[0] || self[1])
+          source: multidir_merge_weak/multidir_h5
         - id: freeze_dutch_solutions
           source: freeze_dutch_solutions
         - id: phasediff_score_csv
