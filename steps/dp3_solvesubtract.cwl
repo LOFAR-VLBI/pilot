@@ -12,7 +12,7 @@ arguments:
   - steps=[ddecal]
   - msout.storagemanager=dysco
   - ddecal.h5parm=peel.h5
-  - ddecal.modelddatacolumns=MODEL_DATA
+  - ddecal.modeldatacolumns=MODEL_DATA
   - ddecal.mode=scalarcomplexgain
   - ddecal.solint=40
   - ddecal.nchan=1
