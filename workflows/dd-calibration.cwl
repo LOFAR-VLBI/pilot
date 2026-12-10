@@ -140,7 +140,10 @@ steps:
       when: |
         ${
           if (inputs.dds3_rundir != null && inputs.supplied_precorrections != null) {
-            throw new Error("Use either dds3_rundir or dd_precorrections.");
+            throw new Error(
+              "DD-calibration received both dds3_rundir and dd_precorrections. " +
+              "Set only dds3_rundir to convert DDS3 solutions, or only dd_precorrections to use an existing H5Parm."
+            );
           }
           return inputs.dds3_rundir != null;
         }
