@@ -36,6 +36,12 @@ inputs:
        Maximum fraction of bad solutions when validating. Lower value is stricter.
        Workflow crashes if fraction is exceeded.
 
+  - id: postage_stamp_imsize
+    type: int
+    default: 2048
+    doc: |
+      Image size in pixels to be used during calibration.
+
 steps:
     - id: ddcal
       in:
@@ -49,21 +55,17 @@ steps:
           source: phasediff_score_csv
         - id: model_cache
           source: model_cache
+        - id: imsize
+          source: postage_stamp_imsize
       out:
         - merged_h5
         - fits_image
         - selfcal_inspection_images
+        - solution_inspection_images
+        - fits_images
         - config_file
       run: ./auto_selfcal.cwl
       scatter: msin
-
-    - id: flatten_images
-      in:
-        - id: nestedarray
-          source: ddcal/selfcal_inspection_images
-      out:
-        - flattenedarray
-      run: ../../steps/flatten.cwl
 
     - id: validation
       in:
@@ -110,8 +112,18 @@ outputs:
 
   - id: selfcal_inspection_images
     type: Directory[]
-    outputSource: flatten_images/flattenedarray
+    outputSource: ddcal/selfcal_inspection_images
     doc: Self-calibration inspection images in PNG format
+
+  - id: solution_inspection_images
+    type: Directory[]
+    outputSource: ddcal/solution_inspection_images
+    doc: LoSoTo solution inspection images
+
+  - id: fits_images
+    type: Directory[]
+    outputSource: ddcal/fits_images
+    doc: Directories with all MFS images in FITS format per source
 
   - id: config_files
     type: File[]

@@ -4,7 +4,9 @@
 __author__ = "Roland Timmerman, Jurjen de Jong (jurjendejong@strw.leidenuniv.nl)"
 
 import csv
+import shutil
 from argparse import ArgumentParser, Namespace
+from pathlib import Path
 from pprint import pprint
 from typing import Union, Sequence, Literal
 
@@ -17,6 +19,49 @@ from losoto.lib_operations import reorderAxes
 
 from make_config_international import parse_source_id
 from make_config_dical import make_utf8
+
+def make_phase_flagging_mask(scatter: np.ndarray, support: np.ndarray,
+                             times: np.ndarray) -> np.ndarray:
+    """Select one fixed mask: 45-degree floor, five MAD sigma, three bins."""
+    mask = np.zeros(scatter.shape, dtype=bool)
+    if len(times) < 3:
+        return mask
+    if np.any(np.diff(times) <= 0):
+        raise ValueError("Expected increasing solution times.")
+    valid = (support >= 0.8) & np.isfinite(scatter)
+    usable = np.ma.array(scatter, mask=~valid)
+    median = np.ma.median(usable, axis=1, keepdims=True)
+    sigma = 1.4826 * np.ma.median(np.ma.abs(usable - median), axis=1, keepdims=True)
+    threshold = np.maximum(45.0, (median + 5 * sigma).filled(np.inf))
+    bad = valid & (scatter > threshold)
+    bad[:1] = False  # Preserve the reference station.
+
+    # Every interval in a run of at least three belongs to a consecutive triple.
+    spacing = np.diff(times)
+    adjacent = spacing <= 1.5 * np.median(spacing)
+    triples = (bad[:, :-2] & bad[:, 1:-1] & bad[:, 2:]
+               & adjacent[:-1] & adjacent[1:])
+    mask[:, :-2] |= triples
+    mask[:, 1:-1] |= triples
+    mask[:, 2:] |= triples
+    return mask
+
+
+def apply_solution_flags(h5: str, mask: np.ndarray, ants: np.ndarray,
+                         times: np.ndarray):
+    """Zero only phase/amplitude weights in an independently copied H5."""
+    with tables.open_file(h5, mode="r+") as handle:
+        for name in ("phase000", "amplitude000"):
+            if name not in handle.root.sol000._v_children:
+                continue
+            soltab = getattr(handle.root.sol000, name)
+            if not np.array_equal(soltab.ant[:], ants) or not np.array_equal(soltab.time[:], times):
+                raise ValueError("Phase and amplitude station/time axes must match.")
+            axes = make_utf8(soltab.val.attrs["AXES"]).split(",")
+            shape = [len(times) if a == "time" else len(ants) if a == "ant" else 1 for a in axes]
+            selected = mask.T if axes.index("time") < axes.index("ant") else mask
+            weights = soltab.weight[:]
+            soltab.weight[:] = np.where(selected.reshape(shape), 0, weights)
 
 
 def sigmoid(val: Union[float, np.ndarray],
@@ -152,7 +197,7 @@ def subtract_parabola(phases: np.ndarray, multiplier: float = 1.0):
             x = np.arange(-len(time_interval)//2,len(time_interval)//2)
 
             #Initial estimate of parameters
-            p_0[2] = np.mean(time_interval[max(len(time_interval)//2-10, 0):len(time_interval)//2+10])
+            p_0[2] = np.nanmean(time_interval[max(len(time_interval)//2-10, 0):len(time_interval)//2+10])
             chi2 = residuals_brute(sample_range[:,None], time_interval[None,~np.isnan(time_interval)], x[None,~np.isnan(time_interval)], p_0[2])
             p_0[0] = sample_range[np.argmin(chi2)]
 
@@ -210,7 +255,8 @@ def get_phase_noise_statistic(phase_sols: np.ndarray,
                               idx_ant: int,
                               freqs: np.ndarray,
                               wrap_count: float,
-                              ) -> float:
+                              return_noise: bool = False,
+                              ):
     """
     Get phase noise statistic, which is the 90th percentile on the circular standard deviation of the phase solutions,
     after taking the 10% margin of the phase solutions, and subtracting parabola from the phase solutions.
@@ -219,6 +265,7 @@ def get_phase_noise_statistic(phase_sols: np.ndarray,
         phase_sols: Station referenced phase solutions
         idx_ant: Antenna index
         freqs: Frequency axis
+        return_noise: Also return the scatter of each time interval in degrees.
 
     Returns: Phase score
     """
@@ -240,15 +287,18 @@ def get_phase_noise_statistic(phase_sols: np.ndarray,
     phase_noise = circstd(phases_desloped, axis=0, nan_policy='omit')
     phase_score = np.nanpercentile(phase_noise, 90) / np.pi * 180 # Phase score based on 90th percentile of the phase noise
 
-    return phase_score
+    return (phase_score, np.rad2deg(phase_noise)) if return_noise else phase_score
 
 
-def get_phase_score(h5: str):
+def get_phase_score(h5: str, flag_solutions: bool = False,
+                    max_station_flag_fraction: float = 0.15):
     """
     Get phase score, which is based on the circular standard deviation and wrap count
 
     Args:
         h5: h5parm solution file
+        flag_solutions: Flag persistent outliers in this H5 before rescoring once.
+        max_station_flag_fraction: Maximum fraction of intervals to flag at any station.
 
     Returns: phase score, max wrap count
     """
@@ -256,6 +306,7 @@ def get_phase_score(h5: str):
     with tables.open_file(h5) as H:
         phase_table = H.root.sol000.phase000
         freqs = phase_table.freq[:]
+        times = phase_table.time[:]
         ants = phase_table.ant[:]
         phase_sols = np.where(phase_table.weight[:] > 0, phase_table.val[:] * phase_table.weight[:], np.nan)
         axes = make_utf8(phase_table.val.attrs["AXES"]).split(',')
@@ -278,9 +329,21 @@ def get_phase_score(h5: str):
                                   [a for a in axes if a not in ['pol', 'dir']])
 
     # Get 90-percentile scores
-    perc90_scores = [get_phase_noise_statistic(phase_sols, idx_ant, freqs, wrap_count) for idx_ant, _ in enumerate(ants)]
+    statistics = [get_phase_noise_statistic(phase_sols, idx_ant, freqs, wrap_count,
+                                           return_noise=flag_solutions)
+                  for idx_ant, _ in enumerate(ants)]
+    perc90_scores = [s[0] for s in statistics] if flag_solutions else statistics
     phase_score = sigmoid(max(perc90_scores), 45, 10, True)
 
+    if flag_solutions and phase_score < 0.5:
+        mask = make_phase_flagging_mask(
+            np.asarray([s[1] for s in statistics]),
+            np.isfinite(phase_sols).mean(axis=1),
+            times,
+        )
+        if mask.any() and mask.mean(axis=1).max() <= max_station_flag_fraction:
+            apply_solution_flags(h5, mask, ants, times)
+            return get_phase_score(h5)
     return phase_score, wrap_count
 
 
@@ -318,14 +381,23 @@ def get_amp_score(h5: str) -> float:
     return amplitude_score
 
 
-def get_validation_scores(solutions: list[str]):
+def get_validation_scores(solutions: list[str], flag_solutions: bool = False,
+                          max_station_flag_fraction: float = 0.15):
     """
     Get validation scores from calibration solutions, based on the phase noise and amplitude variation, and write
     this to a CSV.
 
     Args:
         solutions: input h5parms
+        flag_solutions: Try one flagging pass on a copy if phase validation fails.
+        max_station_flag_fraction: Skip the pass if any station would exceed this
+            fraction of flagged solution intervals.
     """
+
+    if not 0 <= max_station_flag_fraction <= 1:
+        raise ValueError("Maximum station flag fraction must be between 0 and 1.")
+    if flag_solutions:
+        Path('validated_solutions').mkdir(exist_ok=True)
 
     # Get validation metrics
     with open('validation_solutions.csv', 'w') as csvfile:
@@ -338,13 +410,23 @@ def get_validation_scores(solutions: list[str]):
             if not id:
                 id = sol.replace('.h5','')
 
+            if flag_solutions:
+                target = Path('validated_solutions') / Path(sol).name
+                # Create a writable copy without inheriting the staged input permissions.
+                with open(sol, 'rb') as source, target.open('xb') as destination:
+                    shutil.copyfileobj(source, destination)
+                sol = str(target)
+
+            phase_score, wrap_count = get_phase_score(
+                sol, flag_solutions=flag_solutions,
+                max_station_flag_fraction=max_station_flag_fraction,
+            )
+
             # Amplitude tables do not always exist
             try:
                 amplitude_score = get_amp_score(sol)
             except tables.NoSuchNodeError:
                 amplitude_score = None
-
-            phase_score, wrap_count = get_phase_score(sol)
 
             scores = {
                 'source_id': id,
@@ -395,13 +477,19 @@ def parse_args() -> Namespace:
     parser.add_argument('h5parms', nargs='+', help='h5parm calibration solution files with amplitude '
                         'and phase solutions.', default=None)
 
+    parser.add_argument('--flag-solutions', action='store_true',
+                        help='Flag persistent phase outliers in copied H5 solutions before scoring.')
+
+    parser.add_argument('--max-station-flag-fraction', type=float,
+                        default=0.15,
+                        help='Maximum fraction of solution intervals to flag at any station (default: 0.15).')
 
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
-    get_validation_scores(args.h5parms)
+    get_validation_scores(args.h5parms, args.flag_solutions, args.max_station_flag_fraction)
     sol_quality("validation_solutions.csv")
 
 

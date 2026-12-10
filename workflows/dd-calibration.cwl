@@ -84,6 +84,24 @@ inputs:
         Sets the number of directions to split off per DP3 explode call
         (enhances parallelisation and optimises the DP3 explode step)
 
+    - id: keep_close_sources
+      type: boolean
+      default: false
+      doc: |
+        Toggles whether to keep sources that are too close to each other for imaging.
+        Useful for e.g. LoTSS-HR or when calibrator level sources are too close to each other
+        to be kept for dd calibration.
+
+    - id: postage_stamp_imsize
+      type: int
+      default: 2048
+      doc: Image size in pixels for the dd-calibration.
+
+    - id: skip_unreliable_sources
+      type: boolean
+      default: false
+      doc: Skip imaging and self-calibration of initially unreliable sources and sources demoted to unreliable entirely.
+
 steps:
     - id: split_directions
       label: Split out calibrator sources in separate measurement sets
@@ -106,6 +124,8 @@ steps:
           valueFrom: $(inputs.custom_phasediff_score_csv == null)
         - id: chunk_size_directions
           source: chunk_size_directions
+        - id: keep_close_sources
+          source: keep_close_sources
       out:
         - msout_concat_strong
         - msout_concat_weak
@@ -134,10 +154,14 @@ steps:
           source: validate
         - id: max_rejected_fraction
           source: max_rejected_fraction
+        - id: postage_stamp_imsize
+          source: postage_stamp_imsize
       out:
         - h5parms
         - selfcal_images
         - selfcal_inspection_images
+        - solution_inspection_images
+        - fits_images
         - config_files
         - validation_csv
       run: ./subworkflows/ddcal_calibrators.cwl
@@ -147,6 +171,8 @@ steps:
       in:
         - id: h5parms
           source: ddcal_int_strong/h5parms
+        - id: high_memory
+          source: freeze_dutch_solutions
       out:
         - multidir_h5
       run: ../steps/multidir_merger.cwl
@@ -193,10 +219,14 @@ steps:
           source: validate
         - id: max_rejected_fraction
           default: 1.0
+        - id: postage_stamp_imsize
+          source: postage_stamp_imsize
       out:
         - h5parms
         - selfcal_images
         - selfcal_inspection_images
+        - solution_inspection_images
+        - fits_images
         - config_files
         - validation_csv
       run: ./subworkflows/ddcal_calibrators.cwl
@@ -210,6 +240,8 @@ steps:
             - multidir_merge_strong/multidir_h5
           linkMerge: merge_flattened
           pickValue: all_non_null
+        - id: high_memory
+          source: freeze_dutch_solutions
       out:
         - id: multidir_h5
       run: ../steps/multidir_merger.cwl
@@ -239,6 +271,8 @@ steps:
     - id: ddcal_int_unreliable
       label: Automatic direction-dependent calibration
       in:
+        - id: skip_unreliable_sources
+          source: skip_unreliable_sources
         - id: msin
           source:
             - split_directions/msout_concat_unreliable
@@ -258,12 +292,17 @@ steps:
           source: model_cache
         - id: validate
           default: false
+        - id: postage_stamp_imsize
+          source: postage_stamp_imsize
       out:
         - h5parms
         - selfcal_images
         - selfcal_inspection_images
+        - solution_inspection_images
+        - fits_images
         - config_files
       run: ./subworkflows/ddcal_calibrators.cwl
+      when: $(!inputs.skip_unreliable_sources)
 
     - id: filter_selfcal_fits
       in:
@@ -273,6 +312,48 @@ steps:
           source: ddcal_int_weak/selfcal_images
         - id: files_unreliable
           source: ddcal_int_unreliable/selfcal_images
+      out:
+        - id: final_files_strong
+        - id: final_files_weak
+        - id: final_files_unreliable
+      run: ../steps/select_final_files.cwl
+
+    - id: filter_selfcal_pngs
+      in:
+        - id: files_strong
+          source: ddcal_int_strong/selfcal_inspection_images
+        - id: files_weak
+          source: ddcal_int_weak/selfcal_inspection_images
+        - id: files_unreliable
+          source: ddcal_int_unreliable/selfcal_inspection_images
+      out:
+        - id: final_files_strong
+        - id: final_files_weak
+        - id: final_files_unreliable
+      run: ../steps/select_final_files.cwl
+
+    - id: filter_solution_plots
+      in:
+        - id: files_strong
+          source: ddcal_int_strong/solution_inspection_images
+        - id: files_weak
+          source: ddcal_int_weak/solution_inspection_images
+        - id: files_unreliable
+          source: ddcal_int_unreliable/solution_inspection_images
+      out:
+        - id: final_files_strong
+        - id: final_files_weak
+        - id: final_files_unreliable
+      run: ../steps/select_final_files.cwl
+
+    - id: filter_mfs_images
+      in:
+        - id: files_strong
+          source: ddcal_int_strong/fits_images
+        - id: files_weak
+          source: ddcal_int_weak/fits_images
+        - id: files_unreliable
+          source: ddcal_int_unreliable/fits_images
       out:
         - id: final_files_strong
         - id: final_files_weak
@@ -367,6 +448,18 @@ outputs:
         - filter_selfcal_fits/final_files_unreliable
       doc: Best self-calibration image in FITS format
 
+    - id: MFS_images
+      type: Directory[]
+      outputSource:
+        - filter_mfs_images/final_files_strong
+        - filter_mfs_images/final_files_weak
+        - filter_mfs_images/final_files_unreliable
+      pickValue: all_non_null
+      linkMerge: merge_flattened
+      doc: |
+        Directories with all MFS images in FITS format per source, including
+        primary-beam corrected ones, named fits_images_<source ID>.
+
     - id: calibration_solutions
       type:
         - type: array
@@ -380,18 +473,24 @@ outputs:
       linkMerge: merge_flattened
       doc: Best self-calibration solutions in h5parm format
 
-    - id: selfcal_PNG_images
-      type:
-        type: array
-        items:
-          type: array
-          items: Directory
+    - id: solution_inspection_images
+      type: Directory[]
       outputSource:
-        - ddcal_int_strong/selfcal_inspection_images
-        - ddcal_int_weak/selfcal_inspection_images
-        - ddcal_int_unreliable/selfcal_inspection_images
+        - filter_solution_plots/final_files_strong
+        - filter_solution_plots/final_files_weak
+        - filter_solution_plots/final_files_unreliable
       pickValue: all_non_null
-      linkMerge: merge_nested
+      linkMerge: merge_flattened
+      doc: LoSoTo solution inspection images
+
+    - id: selfcal_PNG_images
+      type: Directory[]
+      outputSource:
+        - filter_selfcal_pngs/final_files_strong
+        - filter_selfcal_pngs/final_files_weak
+        - filter_selfcal_pngs/final_files_unreliable
+      pickValue: all_non_null
+      linkMerge: merge_flattened
       doc: Self-calibration inspection images in PNG format
 
     - id: selfcal_configs
