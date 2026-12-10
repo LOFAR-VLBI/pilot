@@ -131,13 +131,10 @@ steps:
         source: gather_dds3/dds3sols
       - id: fitsfiles
         source: gather_dds3/fitsfiles
-        valueFrom: $(self)
       - id: dicomodels
         source: gather_dds3/dicomodels
-        valueFrom: $(self)
       - id: facet_layout
         source: gather_dds3/facet_layout
-        valueFrom: $(self)
       - id: freqavg
         source: freqavg
       - id: timeavg

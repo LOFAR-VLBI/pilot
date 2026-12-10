@@ -128,38 +128,22 @@ steps:
               : inputs.freeze_dutch_solutions};
           }
 
-    - id: gather_final_dds3
+    - id: prepare_dds3_precorrections
       in:
-        - id: ddf_rundir
+        - id: dds3_rundir
           source: dds3_rundir
           valueFrom: $(self)
         - id: supplied_precorrections
           source: dd_precorrections
-        - id: solutions_only
-          default: true
-      out:
-        - dds3_fast
-        - dds3_slow
-      when: |
-        ${
-          if (inputs.ddf_rundir != null && inputs.supplied_precorrections != null) {
-            throw new Error("Use either dds3_rundir or dd_precorrections.");
-          }
-          return inputs.ddf_rundir != null;
-        }
-      run: ../steps/gatherdds3.cwl
-
-    - id: prepare_dds3_precorrections
-      in:
-        - id: dds3_fast
-          source: gather_final_dds3/dds3_fast
-          valueFrom: $(self)
-        - id: dds3_slow
-          source: gather_final_dds3/dds3_slow
-          valueFrom: $(self)
       out:
         - h5parm
-      when: $(inputs.dds3_fast != null && inputs.dds3_slow != null)
+      when: |
+        ${
+          if (inputs.dds3_rundir != null && inputs.supplied_precorrections != null) {
+            throw new Error("Use either dds3_rundir or dd_precorrections.");
+          }
+          return inputs.dds3_rundir != null;
+        }
       run:
         class: CommandLineTool
         id: convert_dds3_to_h5parm
@@ -168,16 +152,11 @@ steps:
         baseCommand: convert_DDS3_to_h5parm.sh
 
         inputs:
-          dds3_fast:
-            type: File
-            doc: Final smoothed fast DDS3 solution.
+          dds3_rundir:
+            type: Directory
+            doc: DDF run directory with the final smoothed fast and merged slow DDS3 files.
             inputBinding:
               position: 1
-          dds3_slow:
-            type: File
-            doc: Final merged slow DDS3 solution.
-            inputBinding:
-              position: 2
 
         outputs:
           h5parm:
