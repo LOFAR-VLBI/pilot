@@ -18,6 +18,10 @@ inputs:
     type: File[]
     doc: h5parm calibration solution files
 
+  - id: skymodels
+    type: File[]
+    doc: Self-calibration sky models
+
   - id: model_cache
     type: string?
     doc: Neural network cache directory
@@ -61,20 +65,23 @@ steps:
 
   - id: final_validation
     in:
-       - id: validation_images_csv
-         source: validate_images/validation_csv
-       - id: validation_solutions_csv
-         source: concat_validation_csvs/concat_csv
-       - id: solutions
-         source: h5parm
-       - id: images
-         source: images
-       - id: max_rejected_fraction
-         source: max_rejected_fraction
+      - id: validation_images_csv
+        source: validate_images/validation_csv
+      - id: validation_solutions_csv
+        source: concat_validation_csvs/concat_csv
+      - id: solutions
+        source: h5parm
+      - id: images
+        source: images
+      - id: skymodels
+        source: skymodels
+      - id: max_rejected_fraction
+        source: max_rejected_fraction
     out:
-       - output_images
-       - output_solutions
-       - validate_csv
+      - output_images
+      - output_solutions
+      - output_skymodels
+      - validate_csv
     run: ../../steps/copy_dd_validated_ims_sols.cwl
 
 outputs:
@@ -88,6 +95,11 @@ outputs:
     type: File[]
     outputSource: final_validation/output_images
     doc: Final selected FITS images
+
+  - id: skymodels_selected
+    type: File[]
+    outputSource: final_validation/output_skymodels
+    doc: Sky models whose images and calibration solutions passed validation
 
   - id: validate_csv
     type: File

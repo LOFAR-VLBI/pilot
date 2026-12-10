@@ -106,6 +106,8 @@ steps:
           source: ddcal/fits_images
         - id: h5parm
           source: ddcal/merged_h5
+        - id: skymodels
+          source: ddcal/skymodel
         - id: model_cache
           source: model_cache
         - id: validate
@@ -115,6 +117,7 @@ steps:
       out:
         - h5parm_selected
         - images_selected
+        - skymodels_selected
         - validate_csv
       when: $(inputs.validate)
       run: ./ddcal_validation.cwl
@@ -145,7 +148,10 @@ outputs:
 
   - id: selfcal_skymodels
     type: File[]
-    outputSource: ddcal/skymodel
+    outputSource:
+      - validation/skymodels_selected
+      - ddcal/skymodel
+    pickValue: first_non_null
     doc: Clean-component models of the best self-calibrated images.
 
   - id: selfcal_inspection_images
