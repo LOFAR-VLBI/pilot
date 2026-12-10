@@ -12,7 +12,9 @@ if [[ ${#fast[@]} -ne 1 || ${#slow[@]} -ne 1 ]]; then
     exit 1
 fi
 
-# SolsTEC makes LoSoTo export TEC instead of the smoothed Jones gains from Sols.
+# The final fast archive stores the smoothed Jones gains in Sols alongside TEC
+# fitting metadata. If LoSoTo sees SolsTEC, it writes TEC and phase-offset
+# tables. Pass only the Jones gains and their axes to get amplitude and phase.
 python3 - "${fast[0]}" <<'PY'
 import sys
 from shutil import copyfileobj
