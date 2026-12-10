@@ -72,7 +72,7 @@ steps:
       - id: fitsfiles
       - id: dicomodels
       - id: facet_layout
-    run: ../../steps/gather_ddf_subtraction_inputs.cwl
+    run: ../../steps/gatherdds3.cwl
     doc: Gather the solutions and images required to subtract the LoTSS model.
 
   - id: fix_symlinks
