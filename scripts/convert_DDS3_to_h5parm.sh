@@ -2,19 +2,18 @@
 # Combine the two final DDF corrections while retaining every facet direction.
 set -euo pipefail
 
-fast=$1
-slow=$2
-case "${fast##*/}" in
-    DDS3_full_*_smoothed.npz) ;;
-    *) printf 'Expected final smoothed fast DDS3 file, got %s\n' "$fast" >&2; exit 1 ;;
-esac
-case "${slow##*/}" in
-    DDS3_full_slow_*_merged.npz) ;;
-    *) printf 'Expected final merged slow DDS3 file, got %s\n' "$slow" >&2; exit 1 ;;
-esac
+ddf_rundir=$1
+shopt -s nullglob
+fast=("$ddf_rundir"/DDS3_full_*_smoothed.npz)
+slow=("$ddf_rundir"/DDS3_full_slow_*_merged.npz)
+if [[ ${#fast[@]} -ne 1 || ${#slow[@]} -ne 1 ]]; then
+    printf 'Expected one final smoothed fast and one merged slow DDS3 file in %s; found %s fast and %s slow\n' \
+        "$ddf_rundir" "${#fast[@]}" "${#slow[@]}" >&2
+    exit 1
+fi
 
 # SolsTEC makes LoSoTo export TEC instead of the smoothed Jones gains from Sols.
-python3 - "$fast" <<'PY'
+python3 - "${fast[0]}" <<'PY'
 import sys
 from shutil import copyfileobj
 from zipfile import ZipFile
@@ -29,5 +28,5 @@ with ZipFile(sys.argv[1]) as source, ZipFile("fast-gains.npz", "w") as output:
 PY
 killMS2H5parm.py --solset sol000 --nofulljones fast.h5 fast-gains.npz
 rm fast-gains.npz
-killMS2H5parm.py --solset sol000 --nofulljones slow.h5 "$slow"
+killMS2H5parm.py --solset sol000 --nofulljones slow.h5 "${slow[0]}"
 h5_merger --h5_tables fast.h5 slow.h5 --h5_out DDS3_full.h5 --h5_time_freq fast.h5

@@ -31,13 +31,9 @@ inputs:
       type: File?
       doc: Direction-dependent h5parm solutions to pre-apply before international LOFAR calibration.
 
-    - id: dds3_fast
-      type: File?
-      doc: Final smoothed fast DDS3 file. Supply with dds3_slow in place of dd_precorrections.
-
-    - id: dds3_slow
-      type: File?
-      doc: Final merged slow DDS3 file. Supply with dds3_fast in place of dd_precorrections.
+    - id: dds3_rundir
+      type: Directory?
+      doc: DDF run directory with the final DDS3 pair. Supply in place of dd_precorrections.
 
     - id: freeze_dutch_solutions
       type: boolean
@@ -114,11 +110,8 @@ inputs:
 steps:
     - id: prepare_dds3_precorrections
       in:
-        - id: dds3_fast
-          source: dds3_fast
-          valueFrom: $(self)
-        - id: dds3_slow
-          source: dds3_slow
+        - id: dds3_rundir
+          source: dds3_rundir
           valueFrom: $(self)
         - id: supplied_precorrections
           source: dd_precorrections
@@ -126,15 +119,10 @@ steps:
         - h5parm
       when: |
         ${
-          var fast = inputs.dds3_fast != null;
-          var slow = inputs.dds3_slow != null;
-          if (fast !== slow) {
-            throw new Error("Provide both dds3_fast and dds3_slow.");
+          if (inputs.dds3_rundir != null && inputs.supplied_precorrections != null) {
+            throw new Error("Use either dds3_rundir or dd_precorrections.");
           }
-          if (fast && inputs.supplied_precorrections != null) {
-            throw new Error("Use either the DDS3 pair or dd_precorrections.");
-          }
-          return fast;
+          return inputs.dds3_rundir != null;
         }
       run: ../steps/gather_dds3_precorrections.cwl
 
