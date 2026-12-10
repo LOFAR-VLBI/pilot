@@ -36,9 +36,8 @@ inputs:
       doc: DDF run directory with the final DDS3 pair. Supply in place of dd_precorrections.
 
     - id: freeze_dutch_solutions
-      type: boolean
-      default: false
-      doc: If true, Dutch station solutions will be always be reset during the DD calibration. Useful if the pre-applied solution contain final Dutch station corrections.
+      type: boolean?
+      doc: Reset Dutch station solutions during DD calibration. Defaults to true with dds3_rundir and false otherwise.
 
     - id: validate
       type: boolean
@@ -108,6 +107,27 @@ inputs:
       doc: Skip imaging and self-calibration of initially unreliable sources and sources demoted to unreliable entirely.
 
 steps:
+    - id: resolve_freeze_dutch_solutions
+      in:
+        - id: freeze_dutch_solutions
+          source: freeze_dutch_solutions
+        - id: dds3_rundir
+          source: dds3_rundir
+      out: [freeze]
+      run:
+        class: ExpressionTool
+        inputs:
+          freeze_dutch_solutions: boolean?
+          dds3_rundir: Directory?
+        outputs:
+          freeze: boolean
+        expression: |
+          ${
+            return {freeze: inputs.freeze_dutch_solutions == null
+              ? inputs.dds3_rundir != null
+              : inputs.freeze_dutch_solutions};
+          }
+
     - id: gather_final_dds3
       in:
         - id: ddf_rundir
@@ -184,7 +204,7 @@ steps:
             - dd_precorrections
           valueFrom: $(self[0] || self[1])
         - id: freeze_dutch_solutions
-          source: freeze_dutch_solutions
+          source: resolve_freeze_dutch_solutions/freeze
         - id: phasediff_score_csv
           source:
             - custom_phasediff_score_csv
@@ -213,7 +233,7 @@ steps:
         - id: h5parms
           source: ddcal_int_strong/h5parms
         - id: high_memory
-          source: freeze_dutch_solutions
+          source: resolve_freeze_dutch_solutions/freeze
       out:
         - multidir_h5
       run: ../steps/multidir_merger.cwl
@@ -248,7 +268,7 @@ steps:
         - id: dd_precorrections
           source: multidir_merge_strong/multidir_h5
         - id: freeze_dutch_solutions
-          source: freeze_dutch_solutions
+          source: resolve_freeze_dutch_solutions/freeze
         - id: phasediff_score_csv
           source:
             - custom_phasediff_score_csv
@@ -281,7 +301,7 @@ steps:
           linkMerge: merge_flattened
           pickValue: all_non_null
         - id: high_memory
-          source: freeze_dutch_solutions
+          source: resolve_freeze_dutch_solutions/freeze
       out:
         - id: multidir_h5
       run: ../steps/multidir_merger.cwl
@@ -322,7 +342,7 @@ steps:
         - id: dd_precorrections
           source: multidir_merge_weak/multidir_h5
         - id: freeze_dutch_solutions
-          source: freeze_dutch_solutions
+          source: resolve_freeze_dutch_solutions/freeze
         - id: phasediff_score_csv
           source:
             - custom_phasediff_score_csv
