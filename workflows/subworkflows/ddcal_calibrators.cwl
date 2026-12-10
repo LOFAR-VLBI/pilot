@@ -59,33 +59,18 @@ steps:
           source: postage_stamp_imsize
       out:
         - merged_h5
-        - fits_images
+        - fits_image
         - selfcal_inspection_images
         - solution_inspection_images
+        - fits_images
         - config_file
       run: ./auto_selfcal.cwl
       scatter: msin
 
-    - id: flatten_images
-      in:
-        - id: nestedarray
-          source: ddcal/selfcal_inspection_images
-      out:
-        - flattenedarray
-      run: ../../steps/flatten.cwl
-
-    - id: flatten_solution_plots
-      in:
-        - id: nestedarray
-          source: ddcal/solution_inspection_images
-      out:
-        - flattenedarray
-      run: ../../steps/flatten.cwl
-
     - id: validation
       in:
         - id: images
-          source: ddcal/fits_images
+          source: ddcal/fits_image
         - id: h5parm
           source: ddcal/merged_h5
         - id: model_cache
@@ -122,18 +107,23 @@ outputs:
 
   - id: selfcal_images
     type: File[]
-    outputSource: ddcal/fits_images
+    outputSource: ddcal/fits_image
     doc: Self-calibration images in FITS format
 
   - id: selfcal_inspection_images
-    type: File[]
-    outputSource: flatten_images/flattenedarray
+    type: Directory[]
+    outputSource: ddcal/selfcal_inspection_images
     doc: Self-calibration inspection images in PNG format
 
   - id: solution_inspection_images
     type: Directory[]
-    outputSource: flatten_solution_plots/flattenedarray
+    outputSource: ddcal/solution_inspection_images
     doc: LoSoTo solution inspection images
+
+  - id: fits_images
+    type: Directory[]
+    outputSource: ddcal/fits_images
+    doc: Directories with all MFS images in FITS format per source
 
   - id: config_files
     type: File[]
