@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 import json
-import os
+from os.path import isdir
 from argparse import ArgumentParser
 
 from make_config_international import parse_source_id
@@ -29,7 +29,7 @@ def filter_sources(
 
 def directory_or_file(path: str) -> dict:
     """Describe a path as a CWL File or Directory."""
-    return {"class": "Directory" if os.path.isdir(path) else "File", "path": path}
+    return {"class": "Directory" if isdir(path) else "File", "path": path}
 
 
 def main():
