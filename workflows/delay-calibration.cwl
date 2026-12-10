@@ -204,7 +204,6 @@ steps:
         - id: starting_skymodel
         - id: logdir
         - id: best_fits_image
-        - id: best_h5parm
         - id: summary_file
       run: ./phaseup-concat.cwl
       label: phaseup
@@ -272,7 +271,6 @@ steps:
         - id: phasediff_score_csv
         - id: solutions
         - id: best_fits_image
-        - id: best_h5parm
         - id: configs
       run: ./subworkflows/find-best-delay-calibrator.cwl
       when: $(inputs.do_auto_delay_selection)
@@ -442,15 +440,6 @@ outputs:
     pickValue: first_non_null
     doc: Best calibration FITS image
 
-  - id: best_h5parm
-    type:
-      - File?
-      - File[]?
-    outputSource:
-      - phaseup/best_h5parm
-      - select_best_delay_cal/best_h5parm
-    pickValue: first_non_null
-    doc: Best calibration HDF5 solutions
 
   - id: summary_files
     outputSource:

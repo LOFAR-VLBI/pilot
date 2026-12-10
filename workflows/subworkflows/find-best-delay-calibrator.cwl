@@ -131,7 +131,6 @@ steps:
         - id: solution_plots
         - id: fits_images
         - id: best_fits_image
-        - id: best_h5parm
         - id: logfile
       run: ./delay_cal_run.cwl
       scatter: [msin, model_image]
@@ -199,11 +198,6 @@ outputs:
     type: File[]?
     outputSource: delay_selfcal/best_fits_image
     doc: Best calibration FITS image
-
-  - id: best_h5parm
-    type: File[]?
-    outputSource: delay_selfcal/best_h5parm
-    doc: Best calibration HDF5 solutions
 
   - id: solutions
     outputSource: delay_selfcal/solutions

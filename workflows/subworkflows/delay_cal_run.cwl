@@ -92,7 +92,6 @@ steps:
       - id: model_cache
         source: model_cache
     out:
-      - id: h5parm
       - id: selfcal_images
       - id: solution_plots
       - id: mfs_images
@@ -101,6 +100,17 @@ steps:
       - id: best_h5parm
     run: ../../steps/facet_selfcal.cwl
     label: delay_solve
+
+  - id: addCS_best
+    in:
+      - id: ms
+        source: msin
+      - id: h5parm
+        source: delay_solve/best_h5parm
+    out:
+      - id: addCS_out_h5
+    run: ../../steps/addCS.cwl
+    label: addCS_best
 
   - id: collect_fits_images
     in:
@@ -118,10 +128,12 @@ steps:
 outputs:
   - id: solutions
     type: File
-    outputSource: delay_solve/h5parm
+    outputSource: addCS_best/addCS_out_h5
     doc: |
-        The calibrated solutions for the
-        delay calibrator in HDF5 format.
+        The calibrated solutions for the delay calibrator in HDF5 format,
+        from the best selfcal cycle if early stopping was used (otherwise
+        the last cycle), with the core stations added back if they were
+        phased up during calibration.
   - id: starting_skymodel
     type: File[]
     outputSource: delay_cal_model/skymodel
@@ -149,10 +161,6 @@ outputs:
     type: File?
     outputSource: delay_solve/best_fits_image
     doc: Best calibration FITS image
-  - id: best_h5parm
-    type: File?
-    outputSource: delay_solve/best_h5parm
-    doc: Best calibration HDF5 solutions
   - id: logfile
     type: File[]
     outputSource: delay_solve/logfile

@@ -187,7 +187,6 @@ steps:
       - id: solution_plots
       - id: fits_images
       - id: best_fits_image
-      - id: best_h5parm
       - id: logfile
     run: ./subworkflows/delay_cal_run.cwl
     label: delay_cal_run
@@ -284,11 +283,6 @@ outputs:
     type: File?
     outputSource: delay_cal_run/best_fits_image
     doc: Best calibration FITS image
-
-  - id: best_h5parm
-    type: File?
-    outputSource: delay_cal_run/best_h5parm
-    doc: Best calibration HDF5 solutions
 
   - id: summary_file
     type: File
