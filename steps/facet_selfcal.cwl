@@ -35,7 +35,7 @@ inputs:
       type: File?
       doc: A text file with directions for DDE calibration
       inputBinding:
-        prefix: "--facetdirection"
+        prefix: "--facetdirections"
         separate: true
 
     - id: model_cache
