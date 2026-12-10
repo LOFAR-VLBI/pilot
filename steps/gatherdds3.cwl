@@ -1,54 +1,30 @@
-class: CommandLineTool
 cwlVersion: v1.2
+class: CommandLineTool
 id: gatherdds3
-doc: |-
-  Gathers the final direction dependent solutions from the DDF-pipeline
-  and other files required for the subtraction: the clean component model,
-  the facet layout and the clean mask.
+doc: Convert the final fast and slow DDS3 solutions into one multi-direction H5Parm.
 
-baseCommand: [cp, -t]
-
-arguments:
-  - $(runtime.outdir)
-  - $(inputs.ddf_rundir.path + "/image_full_ampphase_di_m.NS.mask01.fits")
-  - $(inputs.ddf_rundir.path + "/image_full_ampphase_di_m.NS.DicoModel")
-  - $(inputs.ddf_rundir.path + "/image_dirin_SSD_m.npy.ClusterCat.npy")
-  - valueFrom: $(inputs.ddf_rundir.path + "/DDS3*.npz")
-    shellQuote: false # Needed to keep the wildcard
+baseCommand: convert_DDS3_to_h5parm.sh
 
 inputs:
-  - id: ddf_rundir
+  dds3_rundir:
     type: Directory
-    doc: |-
-      Directory containing the output of the DDF-pipeline run
-      or at the very least the required files for the subtract.
+    doc: DDF run directory with the final smoothed fast and merged slow DDS3 files.
+    inputBinding:
+      position: 1
 
 outputs:
-  - id: dds3sols
-    type: File[]
-    doc: The final direction dependent solutions from DDF-pipeline.
-    outputBinding:
-      glob: DDS3*.npz
-  - id: fitsfiles
+  h5parm:
     type: File
-    doc: FITS files required for the subtract. This is the clean mask.
     outputBinding:
-      glob: image*.fits
-  - id: dicomodels
-    type: File
-    doc: Clean component model required for the subtract.
-    outputBinding:
-      glob: image*.DicoModel
-  - id: facet_layout
-    type: File
-    doc: Numpy data containing the facet layout used during imaging.
-    outputBinding:
-      glob: image*.npy
+      glob: DDS3_full.h5
 
 requirements:
-  - class: InlineJavascriptRequirement
-  - class: ShellCommandRequirement
+  ResourceRequirement:
+    ramMin: 45000
 
 hints:
-  - class: DockerRequirement
+  DockerRequirement:
     dockerPull: vlbi-cwl
+
+stdout: gatherdds3.log
+stderr: gatherdds3_err.log

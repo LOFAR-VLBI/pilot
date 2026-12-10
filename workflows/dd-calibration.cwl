@@ -124,7 +124,7 @@ steps:
           }
           return inputs.dds3_rundir != null;
         }
-      run: ../steps/gather_dds3_precorrections.cwl
+      run: ../steps/gatherdds3.cwl
 
     - id: split_directions
       label: Split out calibrator sources in separate measurement sets
