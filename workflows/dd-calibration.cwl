@@ -160,7 +160,7 @@ steps:
       out:
         - h5parm
       when: $(inputs.dds3_fast != null && inputs.dds3_slow != null)
-      run: ../steps/gather_dds3_precorrections.cwl
+      run: ../steps/convert_dds3_to_h5parm.cwl
 
     - id: split_directions
       label: Split out calibrator sources in separate measurement sets

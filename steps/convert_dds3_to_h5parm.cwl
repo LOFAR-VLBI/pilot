@@ -1,6 +1,6 @@
 cwlVersion: v1.2
 class: CommandLineTool
-id: gather_dds3_precorrections
+id: convert_dds3_to_h5parm
 doc: Convert the final fast and slow DDS3 solutions into one multi-direction H5Parm.
 
 baseCommand: convert_DDS3_to_h5parm.sh
@@ -31,5 +31,5 @@ hints:
   DockerRequirement:
     dockerPull: vlbi-cwl
 
-stdout: gather_dds3_precorrections.log
-stderr: gather_dds3_precorrections_err.log
+stdout: convert_dds3_to_h5parm.log
+stderr: convert_dds3_to_h5parm_err.log
