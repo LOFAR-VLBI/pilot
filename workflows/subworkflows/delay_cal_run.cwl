@@ -101,7 +101,7 @@ steps:
         source: delay_solve/mfs_images
       - id: sub_directory_name
         source: msin
-        valueFrom: $("fits_images_" + self.basename)
+        valueFrom: $("fits_images_" + outputName(self.basename))
     out:
       - id: dir
     run: ../../steps/collectfiles.cwl
@@ -148,3 +148,9 @@ requirements:
   - class: StepInputExpressionRequirement
   - class: MultipleInputFeatureRequirement
   - class: InlineJavascriptRequirement
+    expressionLib:
+      - |
+        function outputName(msName) {
+          var id = msName.match(/ILTJ\d{6}\.\d{2}[+\-]\d{6}\.\d{1}/);
+          return id ? id[0] : msName.replace(/\.[A-Za-z][^.]*$/, "");
+        }
