@@ -31,6 +31,9 @@ inputs:
       type: int?
       default: 1
       doc: Select this number of top-scoring delay calibrator candidates to attempt to calibrate.
+    - id: tmpdir
+      type: string?
+      doc: Temporary directory for facetselfcal.
     - id: frequency_resolution
       type: string?
       default: '390.56kHz'
@@ -118,6 +121,8 @@ steps:
           source: image_catalogue
         - id: model_image
           source: sort_skymodels/sorted_entries
+        - id: tmpdir
+          source: tmpdir
       out:
         - id: solutions
         - id: starting_skymodel

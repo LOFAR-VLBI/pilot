@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 import json
+from os.path import isdir
 from argparse import ArgumentParser
 
 from make_config_international import parse_source_id
@@ -24,6 +25,11 @@ def filter_sources(
     ]
 
     return retain_weak, retain_strong
+
+
+def to_cwl_object(path: str) -> dict:
+    """Describe a path as a CWL File or Directory."""
+    return {"class": "Directory" if isdir(path) else "File", "path": path}
 
 
 def main():
@@ -55,17 +61,15 @@ def main():
     )
 
     if args.files_unreliable:
-        cwl_files_unreliable = [
-            {"class": "File", "path": f} for f in args.files_unreliable
-        ]
+        cwl_files_unreliable = [to_cwl_object(f) for f in args.files_unreliable]
     else:
         cwl_files_unreliable = None
     if final_weak:
-        cwl_files_weak = [{"class": "File", "path": f} for f in final_weak]
+        cwl_files_weak = [to_cwl_object(f) for f in final_weak]
     else:
         cwl_files_weak = None
     if final_strong:
-        cwl_files_strong = [{"class": "File", "path": f} for f in final_strong]
+        cwl_files_strong = [to_cwl_object(f) for f in final_strong]
     else:
         cwl_files_strong = None
 

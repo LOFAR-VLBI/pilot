@@ -70,6 +70,10 @@ inputs:
       type: string?
       doc: Neural network cache directory.
 
+    - id: tmpdir
+      type: string?
+      doc: Temporary directory for facetselfcal.
+
     - id: max_rejected_fraction
       type: float?
       default: 0.3
@@ -150,6 +154,8 @@ steps:
           pickValue: first_non_null
         - id: model_cache
           source: model_cache
+        - id: tmpdir
+          source: tmpdir
         - id: validate
           source: validate
         - id: max_rejected_fraction
@@ -161,6 +167,7 @@ steps:
         - selfcal_images
         - selfcal_inspection_images
         - solution_inspection_images
+        - fits_images
         - config_files
         - validation_csv
       run: ./subworkflows/ddcal_calibrators.cwl
@@ -214,6 +221,8 @@ steps:
           pickValue: first_non_null
         - id: model_cache
           source: model_cache
+        - id: tmpdir
+          source: tmpdir
         - id: validate
           source: validate
         - id: max_rejected_fraction
@@ -225,6 +234,7 @@ steps:
         - selfcal_images
         - selfcal_inspection_images
         - solution_inspection_images
+        - fits_images
         - config_files
         - validation_csv
       run: ./subworkflows/ddcal_calibrators.cwl
@@ -288,6 +298,8 @@ steps:
           pickValue: first_non_null
         - id: model_cache
           source: model_cache
+        - id: tmpdir
+          source: tmpdir
         - id: validate
           default: false
         - id: postage_stamp_imsize
@@ -297,6 +309,7 @@ steps:
         - selfcal_images
         - selfcal_inspection_images
         - solution_inspection_images
+        - fits_images
         - config_files
       run: ./subworkflows/ddcal_calibrators.cwl
       when: $(!inputs.skip_unreliable_sources)
@@ -323,6 +336,34 @@ steps:
           source: ddcal_int_weak/selfcal_inspection_images
         - id: files_unreliable
           source: ddcal_int_unreliable/selfcal_inspection_images
+      out:
+        - id: final_files_strong
+        - id: final_files_weak
+        - id: final_files_unreliable
+      run: ../steps/select_final_files.cwl
+
+    - id: filter_solution_plots
+      in:
+        - id: files_strong
+          source: ddcal_int_strong/solution_inspection_images
+        - id: files_weak
+          source: ddcal_int_weak/solution_inspection_images
+        - id: files_unreliable
+          source: ddcal_int_unreliable/solution_inspection_images
+      out:
+        - id: final_files_strong
+        - id: final_files_weak
+        - id: final_files_unreliable
+      run: ../steps/select_final_files.cwl
+
+    - id: filter_mfs_images
+      in:
+        - id: files_strong
+          source: ddcal_int_strong/fits_images
+        - id: files_weak
+          source: ddcal_int_weak/fits_images
+        - id: files_unreliable
+          source: ddcal_int_unreliable/fits_images
       out:
         - id: final_files_strong
         - id: final_files_weak
@@ -417,6 +458,18 @@ outputs:
         - filter_selfcal_fits/final_files_unreliable
       doc: Best self-calibration image in FITS format
 
+    - id: MFS_images
+      type: Directory[]
+      outputSource:
+        - filter_mfs_images/final_files_strong
+        - filter_mfs_images/final_files_weak
+        - filter_mfs_images/final_files_unreliable
+      pickValue: all_non_null
+      linkMerge: merge_flattened
+      doc: |
+        Directories with all MFS images in FITS format per source, including
+        primary-beam corrected ones, named fits_images_<source ID>.
+
     - id: calibration_solutions
       type:
         - type: array
@@ -433,26 +486,22 @@ outputs:
     - id: solution_inspection_images
       type: Directory[]
       outputSource:
-        - ddcal_int_strong/solution_inspection_images
-        - ddcal_int_weak/solution_inspection_images
-        - ddcal_int_unreliable/solution_inspection_images
+        - filter_solution_plots/final_files_strong
+        - filter_solution_plots/final_files_weak
+        - filter_solution_plots/final_files_unreliable
       pickValue: all_non_null
       linkMerge: merge_flattened
       doc: LoSoTo solution inspection images
 
     - id: selfcal_PNG_images
-      type:
-        - type: array
-          items:
-            type: array
-            items:
-              - "null"
-              - File
+      type: Directory[]
       outputSource:
         - filter_selfcal_pngs/final_files_strong
         - filter_selfcal_pngs/final_files_weak
         - filter_selfcal_pngs/final_files_unreliable
-      doc: Self-calibration images in PNG format
+      pickValue: all_non_null
+      linkMerge: merge_flattened
+      doc: Self-calibration inspection images in PNG format
 
     - id: selfcal_configs
       type: Directory
@@ -462,5 +511,4 @@ outputs:
     - id: msout
       type: Directory[]
       outputSource: clean_ms_names/msout
-      pickValue: all_non_null
       doc: MeasurementSets of all (selected) directions _without_ solutions.

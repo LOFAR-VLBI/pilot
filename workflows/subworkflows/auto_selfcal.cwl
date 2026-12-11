@@ -24,6 +24,10 @@ inputs:
     type: string?
     doc: Neural network cache directory.
 
+  - id: tmpdir
+    type: string?
+    doc: Temporary directory for facetselfcal.
+
   - id: imsize
     type: int
     default: 2048
@@ -91,19 +95,33 @@ steps:
           source: make_dd_config/dd_config
         - id: model_cache
           source: model_cache
+        - id: tmpdir
+          source: tmpdir
       out:
-        - h5_facetselfcal
+        - best_h5parm
         - selfcal_images
-        - solution_inspection_images
-        - fits_image
-      run: ../../steps/facet_selfcal_auto.cwl
+        - solution_plots
+        - mfs_images
+        - best_fits_image
+      run: ../../steps/facet_selfcal.cwl
+
+    - id: collect_fits_images
+      in:
+        - id: files
+          source: run_facetselfcal/mfs_images
+        - id: sub_directory_name
+          source: msin
+          valueFrom: $("fits_images_" + outputName(self.basename))
+      out:
+        - dir
+      run: ../../steps/collectfiles.cwl
 
     - id: addCS_selfcal
       in:
         - id: ms
           source: msin
         - id: h5parm
-          source: run_facetselfcal/h5_facetselfcal
+          source: run_facetselfcal/best_h5parm
       out:
         - addCS_out_h5
       run: ../../steps/addCS.cwl
@@ -122,6 +140,8 @@ steps:
 
 requirements:
   - class: InlineJavascriptRequirement
+    expressionLib:
+      - $include: ../../lib/common.js
   - class: StepInputExpressionRequirement
 
 outputs:
@@ -132,17 +152,24 @@ outputs:
       - addCS_selfcal/addCS_out_h5
     pickValue: first_non_null
 
-  - id: fits_images
+  - id: fits_image
     type: File
-    outputSource: run_facetselfcal/fits_image
+    outputSource: run_facetselfcal/best_fits_image
+
+  - id: fits_images
+    type: Directory
+    outputSource: collect_fits_images/dir
+    doc: All MFS FITS images of this source, including primary-beam corrected ones.
 
   - id: selfcal_inspection_images
-    type: File[]
+    type: Directory
     outputSource: run_facetselfcal/selfcal_images
+    doc: Self-calibration inspection images in PNG format.
 
   - id: solution_inspection_images
-    type: Directory[]
-    outputSource: run_facetselfcal/solution_inspection_images
+    type: Directory
+    outputSource: run_facetselfcal/solution_plots
+    doc: LoSoTo solution inspection images.
 
   - id: config_file
     type: File
