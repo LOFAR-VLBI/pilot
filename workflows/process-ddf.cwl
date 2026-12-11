@@ -6,6 +6,7 @@ doc: |-
 
   * Correct the data from the Dutch stations for direction-dependent effects.
   * [Optionally] subtract a LoTSS model from the data.
+  * [Optionally] export the final DDS3 gains for DD calibration.
 
   Subtracting the LoTSS skymodel prepares the data for widefield imaging by subtracting sources outside a given region,
   defaulting to the approximate FWHM of the international stations.
@@ -46,7 +47,24 @@ inputs:
     default: false
     doc: When set to true, the LoTSS model will be subtracted from the DDF corrected data.
 
+  - id: export_dds3
+    type: boolean
+    default: false
+    doc: Export the final fast and slow DDS3 gains as one H5Parm for DD calibration.
+
+  - id: normalise_dds3
+    type: boolean
+    default: true
+    doc: When exporting DDS3, normalise fast and slow amplitudes separately per facet.
+
 outputs:
+  - id: dds3_h5parm
+    type: File?
+    outputSource: convert_ddf_dds3/h5parm
+    doc: >-
+      Pass this H5Parm as dd_precorrections when calibrating msout. Set
+      freeze_dutch_solutions to true to use PILOT's Dutch station reset policy.
+
   - id: regionbox
     type: File?
     outputSource:
@@ -86,6 +104,19 @@ steps:
     run: ../steps/dp3_applycal_ddf.cwl
     label: dp3_applycal_ddf
     scatter: msin
+
+  - id: convert_ddf_dds3
+    in:
+      - id: dds3_rundir
+        source: ddf_rundir
+      - id: export_dds3
+        source: export_dds3
+      - id: normalise_dds3
+        source: normalise_dds3
+    out:
+      - id: h5parm
+    when: $(inputs.export_dds3)
+    run: ../steps/gatherdds3_solutions.cwl
 
   - id: subtract_lotss
     in:
