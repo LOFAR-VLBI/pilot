@@ -12,21 +12,25 @@ if [[ ${#fast[@]} -ne 1 || ${#slow[@]} -ne 1 ]]; then
     exit 1
 fi
 
-# The final fast archive stores the smoothed Jones gains in Sols alongside TEC
-# fitting metadata. If LoSoTo sees SolsTEC, it writes TEC and phase-offset
-# tables. Pass only the Jones gains and their axes to get amplitude and phase.
+# The fast DDS3 archive contains SolsTEC (the fitted ionospheric TEC)
+# and Sols["G"] (the smoothed Jones gains with the fitted phase applied).
+# In ddf-pipeline, DDFacet applies the Jones gains from Sols["G"].
+# LoSoTo sees SolsTEC and selects TEC and phase-offset output. Omit
+# SolsTEC from this temporary copy so LoSoTo exports the same gains
+# as amplitude000 and phase000 for PILOT to merge with the slow gains.
 python3 - "${fast[0]}" <<'PY'
 import sys
-from shutil import copyfileobj
-from zipfile import ZipFile
 
-with ZipFile(sys.argv[1]) as source, ZipFile("fast-gains.npz", "w") as output:
-    for member in ("Sols.npy", "FreqDomains.npy", "ClusterCat.npy", "StationNames.npy"):
-        with (
-            source.open(member) as original,
-            output.open(member, "w", force_zip64=True) as copied,
-        ):
-            copyfileobj(original, copied)
+import numpy as np
+
+with np.load(sys.argv[1]) as source:
+    np.savez(
+        "fast-gains.npz",
+        Sols=source["Sols"],
+        FreqDomains=source["FreqDomains"],
+        ClusterCat=source["ClusterCat"],
+        StationNames=source["StationNames"],
+    )
 PY
 killMS2H5parm.py --solset sol000 --nofulljones fast.h5 fast-gains.npz
 rm fast-gains.npz
