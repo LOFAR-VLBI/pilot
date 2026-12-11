@@ -13,7 +13,7 @@ inputs:
       position: 1
   normalise_dds3:
     type: boolean
-    default: false
+    default: true
     doc: Divide valid Dutch amplitudes by their median per facet in each DDS3 table.
     inputBinding:
       position: 2

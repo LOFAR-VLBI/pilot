@@ -54,7 +54,7 @@ inputs:
 
   - id: normalise_dds3
     type: boolean
-    default: false
+    default: true
     doc: When exporting DDS3, normalise fast and slow amplitudes separately per facet.
 
 outputs:
