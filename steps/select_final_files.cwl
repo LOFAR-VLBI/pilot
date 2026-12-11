@@ -2,13 +2,16 @@ class: CommandLineTool
 cwlVersion: v1.2
 id: select_final_files
 label: Select final selfcal files.
-doc: Selects the final selfcal files from overlapping sets of sources
+doc: Selects the final selfcal files or directories from overlapping sets of sources
 
 baseCommand: select_final_files.py
 
 inputs:
   - id: files_strong
-    type: File[]?
+    type:
+      - "null"
+      - type: array
+        items: [File, Directory]
     inputBinding:
       position: 1
       prefix: --files-strong
@@ -18,7 +21,10 @@ inputs:
         MeasurementSets should be combined.
 
   - id: files_weak
-    type: File[]?
+    type:
+      - "null"
+      - type: array
+        items: [File, Directory]
     inputBinding:
       position: 1
       prefix: --files-weak
@@ -28,7 +34,10 @@ inputs:
         MeasurementSets should be combined.
 
   - id: files_unreliable
-    type: File[]?
+    type:
+      - "null"
+      - type: array
+        items: [File, Directory]
     inputBinding:
       position: 1
       prefix: --files-unreliable
@@ -39,13 +48,22 @@ inputs:
 
 outputs:
   - id: final_files_strong
-    type: File[]?
+    type:
+      - "null"
+      - type: array
+        items: [File, Directory]
     doc: The final files of strong calibrators.
   - id: final_files_weak
-    type: File[]?
+    type:
+      - "null"
+      - type: array
+        items: [File, Directory]
     doc: The final files of weak calibrators.
   - id: final_files_unreliable
-    type: File[]?
+    type:
+      - "null"
+      - type: array
+        items: [File, Directory]
     doc: The final files of unreliable calibrators.
 
 requirements:
