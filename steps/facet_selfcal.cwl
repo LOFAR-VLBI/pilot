@@ -52,16 +52,10 @@ inputs:
 
     - id: tmpdir
       type: string?
+      doc: Use temporary directory to store MeasurementSet and for WSClean intermediate products.
       inputBinding:
         prefix: --tmpdir
         separate: true
-        valueFrom: $(self + "/" + outputName(inputs.msin.basename))
-      doc: |
-        Temporary directory, e.g. fast scratch space local to the compute node.
-        facetselfcal copies the input MS there, works on that copy and writes
-        WSClean temporary files there.
-        Each job uses its own subdirectory, named after the source,
-        so that parallel jobs do not overwrite each other's files.
 
 arguments:
   - prefix: --auto
