@@ -41,6 +41,10 @@ inputs:
       Number of cores to use per job for tasks with
       high I/O or memory.
 
+  - id: tmpdir
+    type: string?
+    doc: Temporary directory for facetselfcal.
+
   - id: model_image
     type: File?
     doc: Image to generate an initial delay calibrator model from.
@@ -171,6 +175,8 @@ steps:
         source: model_image
       - id: number_cores
         source: number_cores
+      - id: tmpdir
+        source: tmpdir
       - id: calibrate_leakage
         source: calibrate_leakage
     out:

@@ -43,6 +43,10 @@ inputs:
         Number of cores to use per job for tasks with
         high I/O or memory.
 
+    - id: tmpdir
+      type: string?
+      doc: Temporary directory for facetselfcal.
+
     - id: max_dp3_threads
       type: int?
       default: 5
@@ -184,6 +188,8 @@ steps:
           source: model_image
         - id: number_cores
           source: number_cores
+        - id: tmpdir
+          source: tmpdir
         - id: do_auto_delay_selection
           source: do_auto_delay_selection
         - id: calibrate_leakage
@@ -246,6 +252,8 @@ steps:
           source: select_best_n_delay_calibrators
         - id: do_auto_delay_selection
           source: do_auto_delay_selection
+        - id: tmpdir
+          source: tmpdir
         - id: starting_skymodel
           source: starting_skymodel
           # This valueFrom suppresses CWL's warning about potentially incompatible types.

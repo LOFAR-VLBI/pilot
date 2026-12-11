@@ -50,6 +50,19 @@ inputs:
       default: 12
       doc: The number of cores that should be allocated for the self-calibration.
 
+    - id: tmpdir
+      type: string?
+      inputBinding:
+        prefix: --tmpdir
+        separate: true
+        valueFrom: $(self + "/" + outputName(inputs.msin.basename))
+      doc: |
+        Temporary directory, e.g. fast scratch space local to the compute node.
+        facetselfcal copies the input MS there, works on that copy and writes
+        WSClean temporary files there.
+        Each job uses its own subdirectory, named after the source,
+        so that parallel jobs do not overwrite each other's files.
+
 arguments:
   - prefix: --auto
     valueFrom: $(inputs.configfile == null)

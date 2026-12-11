@@ -28,6 +28,9 @@ inputs:
     doc: |
       Number of cores to use per job for tasks with
       high I/O or memory.
+  - id: tmpdir
+    type: string?
+    doc: Temporary directory for facetselfcal.
 
 steps:
   - id: delay_cal_model
@@ -86,6 +89,8 @@ steps:
         source: gen_delay_config/configfile
       - id: number_cores
         source: number_cores
+      - id: tmpdir
+        source: tmpdir
     out:
       - id: h5parm
       - id: selfcal_images

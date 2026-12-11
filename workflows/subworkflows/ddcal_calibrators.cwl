@@ -24,6 +24,10 @@ inputs:
     type: string?
     doc: Neural network cache directory.
 
+  - id: tmpdir
+    type: string?
+    doc: Temporary directory for facetselfcal.
+
   - id: validate
     type: boolean
     default: true
@@ -57,6 +61,8 @@ steps:
           source: model_cache
         - id: imsize
           source: postage_stamp_imsize
+        - id: tmpdir
+          source: tmpdir
       out:
         - merged_h5
         - fits_image
