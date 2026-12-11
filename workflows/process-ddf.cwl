@@ -52,6 +52,11 @@ inputs:
     default: false
     doc: Export the final fast and slow DDS3 gains as one H5Parm for DD calibration.
 
+  - id: normalise_dds3
+    type: boolean
+    default: false
+    doc: When exporting DDS3, normalise fast and slow amplitudes separately per facet.
+
 outputs:
   - id: dds3_h5parm
     type: File?
@@ -104,6 +109,8 @@ steps:
         source: ddf_rundir
       - id: export_dds3
         source: export_dds3
+      - id: normalise_dds3
+        source: normalise_dds3
     out:
       - id: h5parm
     when: $(inputs.export_dds3)

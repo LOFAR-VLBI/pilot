@@ -11,6 +11,13 @@ inputs:
     doc: DDF run directory with the final smoothed fast and merged slow DDS3 files.
     inputBinding:
       position: 1
+  normalise_dds3:
+    type: boolean
+    default: false
+    doc: Divide valid Dutch amplitudes by their median per facet in each DDS3 table.
+    inputBinding:
+      position: 2
+      prefix: --normalise-dds3
 
 outputs:
   h5parm:
