@@ -31,6 +31,9 @@ PY
 killMS2H5parm.py --solset sol000 --nofulljones fast.h5 fast-gains.npz
 rm fast-gains.npz
 killMS2H5parm.py --solset sol000 --nofulljones slow.h5 "${slow[0]}"
+# Before merging, divide each facet's valid Dutch XX/YY amplitudes by one
+# median across stations, times, frequencies and both polarisations, separately
+# for fast and slow. The shared divisor preserves relative station amplitudes.
 if [[ ${2:-} == --normalise-dds3 ]]; then
     python3 - fast.h5 slow.h5 <<'PY'
 import sys
