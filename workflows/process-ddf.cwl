@@ -61,7 +61,9 @@ outputs:
   - id: dds3_h5parm
     type: File?
     outputSource: convert_ddf_dds3/h5parm
-    doc: Merged DDS3 gains to supply as dds3_precorrections when calibrating msout.
+    doc: >-
+      Pass this H5Parm as dd_precorrections when calibrating msout. Set
+      freeze_dutch_solutions to true to use PILOT's Dutch station reset policy.
 
   - id: regionbox
     type: File?

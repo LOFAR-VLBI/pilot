@@ -30,13 +30,10 @@ inputs:
       type: File?
       doc: Direction-dependent h5parm solutions to pre-apply before international LOFAR calibration.
 
-    - id: dds3_precorrections
-      type: File?
-      doc: The dds3_h5parm output from process-ddf. Supply this or dd_precorrections.
-
     - id: freeze_dutch_solutions
-      type: boolean?
-      doc: Reset Dutch station solutions during DD calibration. Defaults to true for DDS3 precorrections and false otherwise.
+      type: boolean
+      default: false
+      doc: If true, Dutch station solutions will be always be reset during the DD calibration. Useful if the pre-applied solution contain final Dutch station corrections.
 
     - id: validate
       type: boolean
@@ -106,39 +103,6 @@ inputs:
       doc: Skip imaging and self-calibration of initially unreliable sources and sources demoted to unreliable entirely.
 
 steps:
-    - id: resolve_precorrections
-      in:
-        - id: dd_precorrections
-          source: dd_precorrections
-        - id: dds3_precorrections
-          source: dds3_precorrections
-        - id: freeze_dutch_solutions
-          source: freeze_dutch_solutions
-      out:
-        - precorrections
-        - freeze_dutch
-      run:
-        class: ExpressionTool
-        inputs:
-          dd_precorrections: File?
-          dds3_precorrections: File?
-          freeze_dutch_solutions: boolean?
-        outputs:
-          precorrections: File?
-          freeze_dutch: boolean
-        expression: |
-          ${
-            var hasDDS3 = inputs.dds3_precorrections != null;
-            if (hasDDS3 && inputs.dd_precorrections != null) {
-              throw new Error("Supply only one of dds3_precorrections or dd_precorrections.");
-            }
-            return {
-              precorrections: hasDDS3 ? inputs.dds3_precorrections : inputs.dd_precorrections,
-              freeze_dutch: inputs.freeze_dutch_solutions == null
-                ? hasDDS3 : inputs.freeze_dutch_solutions
-            };
-          }
-
     - id: split_directions
       label: Split out calibrator sources in separate measurement sets
       in:
@@ -176,9 +140,9 @@ steps:
         - id: msin
           source: split_directions/msout_concat_strong
         - id: dd_precorrections
-          source: resolve_precorrections/precorrections
+          source: dd_precorrections
         - id: freeze_dutch_solutions
-          source: resolve_precorrections/freeze_dutch
+          source: freeze_dutch_solutions
         - id: phasediff_score_csv
           source:
             - custom_phasediff_score_csv
@@ -207,7 +171,7 @@ steps:
         - id: h5parms
           source: ddcal_int_strong/h5parms
         - id: high_memory
-          source: resolve_precorrections/freeze_dutch
+          source: freeze_dutch_solutions
       out:
         - multidir_h5
       run: ../steps/multidir_merger.cwl
@@ -242,7 +206,7 @@ steps:
         - id: dd_precorrections
           source: multidir_merge_strong/multidir_h5
         - id: freeze_dutch_solutions
-          source: resolve_precorrections/freeze_dutch
+          source: freeze_dutch_solutions
         - id: phasediff_score_csv
           source:
             - custom_phasediff_score_csv
@@ -275,7 +239,7 @@ steps:
           linkMerge: merge_flattened
           pickValue: all_non_null
         - id: high_memory
-          source: resolve_precorrections/freeze_dutch
+          source: freeze_dutch_solutions
       out:
         - id: multidir_h5
       run: ../steps/multidir_merger.cwl
@@ -316,7 +280,7 @@ steps:
         - id: dd_precorrections
           source: multidir_merge_weak/multidir_h5
         - id: freeze_dutch_solutions
-          source: resolve_precorrections/freeze_dutch
+          source: freeze_dutch_solutions
         - id: phasediff_score_csv
           source:
             - custom_phasediff_score_csv
