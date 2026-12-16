@@ -50,6 +50,10 @@ inputs:
     default: false
     doc: Add leakage calibration to the DI configuration file.
 
+  - id: model_cache
+    type: string?
+    doc: Neural network cache directory.
+
 steps:
   - id: prep_delay
     in:
@@ -173,6 +177,8 @@ steps:
         source: number_cores
       - id: calibrate_leakage
         source: calibrate_leakage
+      - id: model_cache
+        source: model_cache
     out:
       - id: solutions
       - id: starting_skymodel
@@ -180,6 +186,7 @@ steps:
       - id: selfcal_images
       - id: solution_plots
       - id: fits_images
+      - id: best_fits_image
       - id: logfile
     run: ./subworkflows/delay_cal_run.cwl
     label: delay_cal_run
@@ -271,6 +278,11 @@ outputs:
     doc: |
         The configuration file for facetselfcal that was
         used in the delay solve.
+
+  - id: best_fits_image
+    type: File?
+    outputSource: delay_cal_run/best_fits_image
+    doc: Best calibration FITS image
 
   - id: summary_file
     type: File
