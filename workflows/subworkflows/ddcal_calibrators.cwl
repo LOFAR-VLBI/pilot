@@ -8,6 +8,10 @@ inputs:
     type: Directory[]
     doc: Input MeasurementSets from individual calibrator directions.
 
+  - id: peeling_model
+    type: File[]?
+    doc: A skymodel in BBS format containing directions to peel. Each direction should be its own patch.
+
   - id: dd_precorrections
     type: File?
     doc: Multi-directional h5parm with Dutch DD solutions.
@@ -43,10 +47,23 @@ inputs:
       Image size in pixels to be used during calibration.
 
 steps:
-    - id: ddcal
+    - id: peel
       in:
         - id: msin
           source: msin
+        - id: peeling_model
+          source: peeling_model
+        - id: image_size
+          source: postage_stamp_imsize
+      out:
+        - msout
+      run: ./peel_calibrators.cwl
+      scatter: msin
+
+    - id: ddcal
+      in:
+        - id: msin
+          source: peel/msout
         - id: dd_precorrections
           source: dd_precorrections
         - id: freeze_dutch_solutions
@@ -60,6 +77,8 @@ steps:
       out:
         - merged_h5
         - fits_image
+        - fits_images
+        - skymodel
         - selfcal_inspection_images
         - solution_inspection_images
         - fits_images
@@ -73,6 +92,8 @@ steps:
           source: ddcal/fits_image
         - id: h5parm
           source: ddcal/merged_h5
+        - id: skymodels
+          source: ddcal/skymodel
         - id: model_cache
           source: model_cache
         - id: validate
@@ -82,6 +103,7 @@ steps:
       out:
         - h5parm_selected
         - images_selected
+        - skymodels_selected
         - validate_csv
       when: $(inputs.validate)
       run: ./ddcal_validation.cwl
@@ -109,6 +131,14 @@ outputs:
     type: File[]
     outputSource: ddcal/fits_image
     doc: Self-calibration images in FITS format
+
+  - id: selfcal_skymodels
+    type: File[]
+    outputSource:
+      - validation/skymodels_selected
+      - ddcal/skymodel
+    pickValue: first_non_null
+    doc: Clean-component models of the best self-calibrated images.
 
   - id: selfcal_inspection_images
     type: Directory[]

@@ -94,6 +94,7 @@ steps:
       out:
         - best_h5parm
         - selfcal_images
+        - selfcal_skymodel
         - solution_plots
         - mfs_images
         - best_fits_image
@@ -154,6 +155,10 @@ outputs:
     type: Directory
     outputSource: collect_fits_images/dir
     doc: All MFS FITS images of this source, including primary-beam corrected ones.
+
+  - id: skymodel
+    type: File
+    outputSource: run_facetselfcal/selfcal_skymodel
 
   - id: selfcal_inspection_images
     type: Directory

@@ -4,9 +4,11 @@
 __author__ = "Jurjen de Jong (jurjendejong@strw.leidenuniv.nl)"
 
 import os
+import shutil
 from argparse import ArgumentParser, Namespace
 
 import pandas as pd
+from make_config_international import parse_source_id
 
 
 def merge_csv(validation_images_csv: str, validation_solutions_csv: str) -> pd.DataFrame:
@@ -32,9 +34,14 @@ def merge_csv(validation_images_csv: str, validation_solutions_csv: str) -> pd.D
     return merged_csv
 
 
-def copy_to_local_directory(df_val: pd.DataFrame, images: list[str], h5parms: list[str]):
+def copy_to_local_directory(
+    df_val: pd.DataFrame,
+    images: list[str],
+    h5parms: list[str],
+    skymodels: list[str],
+):
     """
-    Copy images and calibration solutions from calibrator sources with good quality to the current working directory.
+    Copy validated images, solutions, and sky models to the current working directory.
     Good quality means that both accept_image and accept_solutions are set to True.
     Note: this overwrites any potential files in the current working directory with the same name.
 
@@ -42,6 +49,7 @@ def copy_to_local_directory(df_val: pd.DataFrame, images: list[str], h5parms: li
         df_val: CSV with validation information
         images: FITS images
         h5parms: Calibration solutions
+        skymodels: Self-calibration sky models
     """
 
     for n, source in df_val.iterrows():
@@ -51,6 +59,13 @@ def copy_to_local_directory(df_val: pd.DataFrame, images: list[str], h5parms: li
         for h5parm in h5parms:
             if source['source_id'] in h5parm and source['accept_image'] and source['accept_solutions']:
                 os.system(f'cp {h5parm} select_{os.path.basename(h5parm)}')
+
+    accepted_sources = set(
+        df_val.loc[df_val['accept_image'] & df_val['accept_solutions'], 'source_id']
+    )
+    for skymodel in skymodels:
+        if parse_source_id(skymodel) in accepted_sources:
+            shutil.copy2(skymodel, f'select_{os.path.basename(skymodel)}')
 
 
 def parse_args() -> Namespace:
@@ -63,6 +78,7 @@ def parse_args() -> Namespace:
     parser = ArgumentParser("Copy final images and calibration solutions after direction-dependent calibration.")
     parser.add_argument('--images', nargs='+', help='FITS images', default=None)
     parser.add_argument('--h5parms', nargs='+', help='Calibration solutions')
+    parser.add_argument('--skymodels', nargs='+', help='Self-calibration sky models', default=[])
     parser.add_argument('--validation_images_csv', help='CSV with image validation information', default='validation_images.csv')
     parser.add_argument('--validation_solutions_csv', help='CSV with calibration solutions validation information', default='validation_solutions.csv')
     parser.add_argument('--copy_selected', action='store_true', help='Copy selected images to local directory')
@@ -75,7 +91,7 @@ def main():
     args = parse_args()
     validation_csv = merge_csv(args.validation_images_csv, args.validation_solutions_csv)
     if args.copy_selected:
-        copy_to_local_directory(validation_csv, args.images, args.h5parms)
+        copy_to_local_directory(validation_csv, args.images, args.h5parms, args.skymodels)
 
     # Continue with only selected directions based on image quality, since this selection includes S/N selection
     validation_csv = validation_csv[validation_csv['accept_image']]
