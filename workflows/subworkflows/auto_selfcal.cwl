@@ -94,6 +94,7 @@ steps:
       out:
         - best_h5parm
         - selfcal_images
+        - selfcal_skymodel
         - solution_plots
         - mfs_images
         - best_fits_image
