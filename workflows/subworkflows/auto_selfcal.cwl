@@ -135,11 +135,7 @@ steps:
 requirements:
   - class: InlineJavascriptRequirement
     expressionLib:
-      - |
-        function outputName(msName) {
-          var id = msName.match(/ILTJ\d{6}\.\d{2}[+\-]\d{6}\.\d{1}/);
-          return id ? id[0] : msName.replace(/\.[A-Za-z][^.]*$/, "");
-        }
+      - $include: ../../lib/common.js
   - class: StepInputExpressionRequirement
 
 outputs:
