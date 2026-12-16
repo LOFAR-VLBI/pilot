@@ -28,6 +28,9 @@ inputs:
     doc: |
       Number of cores to use per job for tasks with
       high I/O or memory.
+  - id: tmpdir
+    type: string?
+    doc: Temporary directory for facetselfcal.
   - id: model_cache
     type: string?
     doc: Neural network cache directory.
@@ -89,6 +92,8 @@ steps:
         source: gen_delay_config/configfile
       - id: number_cores
         source: number_cores
+      - id: tmpdir
+        source: tmpdir
       - id: model_cache
         source: model_cache
     out:

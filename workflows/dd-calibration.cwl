@@ -76,6 +76,10 @@ inputs:
       type: string?
       doc: Neural network cache directory.
 
+    - id: tmpdir
+      type: string?
+      doc: Temporary directory for facetselfcal.
+
     - id: max_rejected_fraction
       type: float?
       default: 0.3
@@ -156,6 +160,8 @@ steps:
           pickValue: first_non_null
         - id: model_cache
           source: model_cache
+        - id: tmpdir
+          source: tmpdir
         - id: validate
           source: validate
         - id: max_rejected_fraction
@@ -221,6 +227,8 @@ steps:
           pickValue: first_non_null
         - id: model_cache
           source: model_cache
+        - id: tmpdir
+          source: tmpdir
         - id: validate
           source: validate
         - id: max_rejected_fraction
@@ -296,6 +304,8 @@ steps:
           pickValue: first_non_null
         - id: model_cache
           source: model_cache
+        - id: tmpdir
+          source: tmpdir
         - id: validate
           default: false
         - id: postage_stamp_imsize

@@ -50,6 +50,13 @@ inputs:
       default: 12
       doc: The number of cores that should be allocated for the self-calibration.
 
+    - id: tmpdir
+      type: string?
+      doc: Use temporary directory to store MeasurementSet and for WSClean intermediate products.
+      inputBinding:
+        prefix: --tmpdir
+        separate: true
+
 arguments:
   - prefix: --auto
     valueFrom: $(inputs.configfile == null)

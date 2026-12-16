@@ -24,6 +24,10 @@ inputs:
     type: string?
     doc: Neural network cache directory.
 
+  - id: tmpdir
+    type: string?
+    doc: Temporary directory for facetselfcal.
+
   - id: imsize
     type: int
     default: 2048
@@ -91,6 +95,8 @@ steps:
           source: make_dd_config/dd_config
         - id: model_cache
           source: model_cache
+        - id: tmpdir
+          source: tmpdir
       out:
         - best_h5parm
         - selfcal_images
