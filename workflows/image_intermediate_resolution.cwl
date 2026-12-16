@@ -114,6 +114,8 @@ steps:
             })
         - id: scalar-visibilities
           default: true
+        - id: mgain
+          default: 0.65
       out:
         - id: MFS_image_pb
         - id: MFS_image

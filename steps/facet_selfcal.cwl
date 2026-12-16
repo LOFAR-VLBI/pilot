@@ -81,10 +81,6 @@ outputs:
           ${
             var best = self.filter(function(f) { return f.basename.indexOf("best_") === 0; });
             if (best.length > 0) { return best[0]; }
-            function cycleNum(f) {
-              var m = f.basename.match(/selfcalcycle(\d+)/);
-              return m ? parseInt(m[1], 10) : -1;
-            }
             function lastCycle(prefix) {
               var files = self.filter(function(f) { return f.basename.indexOf(prefix) === 0; });
               files.sort(function(a, b) { return cycleNum(a) - cycleNum(b); });
@@ -134,10 +130,6 @@ outputs:
            ${
              var best = self.filter(function(f) { return f.basename.indexOf("best_") === 0; });
              if (best.length > 0) { return best[0]; }
-             function cycleNum(f) {
-               var m = f.basename.match(/selfcalcycle(\d+)/);
-               return m ? parseInt(m[1], 10) : -1;
-             }
              var sorted = self.slice().sort(function(a, b) {
                return cycleNum(a) - cycleNum(b);
              });

@@ -44,6 +44,9 @@ inputs:
       default: '32.'
       doc: |
         Time resolution to average the split off delay calibrators to.
+    - id: model_cache
+      type: string?
+      doc: Neural network cache directory.
 
 steps:
     - id: select_best_delay_cal
@@ -123,6 +126,8 @@ steps:
           source: sort_skymodels/sorted_entries
         - id: tmpdir
           source: tmpdir
+        - id: model_cache
+          source: model_cache
       out:
         - id: solutions
         - id: starting_skymodel
@@ -130,6 +135,7 @@ steps:
         - id: selfcal_images
         - id: solution_plots
         - id: fits_images
+        - id: best_fits_image
         - id: logfile
       run: ./delay_cal_run.cwl
       scatter: [msin, model_image]
@@ -192,6 +198,11 @@ outputs:
       - File?
     doc: |
       A CSV file containing the phasediff scores for each of the calibrators that were split out.
+
+  - id: best_fits_image
+    type: File[]?
+    outputSource: delay_selfcal/best_fits_image
+    doc: Best calibration FITS image
 
   - id: solutions
     outputSource: delay_selfcal/solutions

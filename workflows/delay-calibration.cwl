@@ -127,6 +127,10 @@ inputs:
       default: false
       doc: Add leakage calibration to the DI configuration file.
 
+    - id: model_cache
+      type: string?
+      doc: Neural network cache directory.
+
 steps:
     - id: lofar_vlbi_plot
       in:
@@ -194,6 +198,8 @@ steps:
           source: do_auto_delay_selection
         - id: calibrate_leakage
           source: calibrate_leakage
+        - id: model_cache
+          source: model_cache
       out:
         - id: msout
         - id: solutions
@@ -203,6 +209,7 @@ steps:
         - id: facetselfcal_config
         - id: starting_skymodel
         - id: logdir
+        - id: best_fits_image
         - id: summary_file
       run: ./phaseup-concat.cwl
       label: phaseup
@@ -261,6 +268,8 @@ steps:
           # and thus nothing to automatically select the best from.
           # Practically, we should never be in a situation of having File here.
           valueFrom: $(self)
+        - id: model_cache
+          source: model_cache
       out:
         - id: msout
         - id: starting_skymodels
@@ -269,6 +278,7 @@ steps:
         - id: fits_images
         - id: phasediff_score_csv
         - id: solutions
+        - id: best_fits_image
         - id: configs
       run: ./subworkflows/find-best-delay-calibrator.cwl
       when: $(inputs.do_auto_delay_selection)
@@ -427,6 +437,17 @@ outputs:
     pickValue: the_only_non_null
     doc: |
         A CSV file containing the phasediff scores for each of the calibrators that were split out.
+
+  - id: best_fits_image
+    type:
+      - File?
+      - File[]?
+    outputSource:
+      - phaseup/best_fits_image
+      - select_best_delay_cal/best_fits_image
+    pickValue: first_non_null
+    doc: Best calibration FITS image
+
 
   - id: summary_files
     outputSource:
