@@ -6,7 +6,7 @@ doc: |-
 
   * Correct the data from the Dutch stations for direction-dependent effects.
   * [Optionally] subtract a LoTSS model from the data.
-  * Export the final DDS3 gains by default for optional use in DD calibration.
+  * [Optionally] export the final DDS3 gains for DD calibration (enabled by default).
 
   Subtracting the LoTSS skymodel prepares the data for widefield imaging by subtracting sources outside a given region,
   defaulting to the approximate FWHM of the international stations.
@@ -52,7 +52,9 @@ inputs:
     default: true
     doc: |
       Export the final DDS3 gains as one H5Parm for DD calibration.
-      Requires one smoothed fast file and one merged slow file in ddf_rundir.
+      Export requires one smoothed fast file and one merged slow file in ddf_rundir.
+      Set `export_dds3: false` to skip conversion. The delay calibration
+      workflow does this because it only uses the corrected Measurement Sets.
 
   - id: normalise_dds3
     type: boolean
