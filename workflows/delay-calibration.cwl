@@ -156,6 +156,8 @@ steps:
           source: subtract_chunk_hours
         - id: do_subtraction
           source: do_subtraction
+        - id: export_dds3
+          default: false
       out:
         - id: msout
       run: ./process-ddf.cwl

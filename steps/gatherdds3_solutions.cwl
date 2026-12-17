@@ -14,7 +14,10 @@ inputs:
   normalise_dds3:
     type: boolean
     default: true
-    doc: Divide valid Dutch amplitudes by their median per facet in each DDS3 table.
+    doc: |
+      Divide valid Dutch XX/YY amplitudes by one median per facet, separately
+      for the fast and slow tables. This keeps differences in amplitude scale
+      between facets out of DD calibration while preserving relative station gains.
     inputBinding:
       position: 2
       prefix: --normalise-dds3
@@ -27,6 +30,7 @@ outputs:
 
 requirements:
   ResourceRequirement:
+    coresMin: 6
     ramMin: 45000
 
 hints:
