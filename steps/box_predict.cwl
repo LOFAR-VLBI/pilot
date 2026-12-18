@@ -58,7 +58,7 @@ inputs:
       prefix: --timeavg
   - id: ncpu
     type: int?
-    doc: Number of cores to use during the subtract. Defaults to 24.
+    doc: Number of cores to use during the subtract. Defaults to 6.
     default: 6
     inputBinding:
       position: 5
