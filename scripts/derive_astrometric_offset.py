@@ -166,7 +166,7 @@ class AstrometryDeriver:
                         patch_size = sky_model.getPatchSizes(units="arcsec")[i]
                         ref_dec = dec
 
-            if not separation:
+            if separation is None:
                 print("No components fitted in the image. Not correcting anything.")
             elif separation > astroSearchRadius * u.arcsec:
                 print(
