@@ -158,7 +158,7 @@ class MSAstrometryCorrector:
                 st = ss.getSoltab(soltab)
                 st.delete()
             ss.makeSoltab(
-                soltype="clock",
+                soltype="delay",
                 soltabName=soltab,
                 axesNames=["time", "ant"],
                 axesVals=[times, np.array(names)],
